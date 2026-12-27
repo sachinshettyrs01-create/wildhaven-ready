@@ -79,11 +79,6 @@ public class WildAnimal extends Animal {
     }
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return species().aquatic();
-    }
-
-    @Override
     public boolean isPushedByFluid() {
         return !species().aquatic();
     }

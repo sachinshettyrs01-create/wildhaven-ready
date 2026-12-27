@@ -60,11 +60,11 @@ public class Wildhaven {
     private void placements(RegisterSpawnPlacementsEvent event) {
         ANIMALS.forEach((s, type) -> {
             if (s.aquatic()) {
-                event.register(type.get(), SpawnPlacementType.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                event.register(type.get(), SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                         (t, level, reason, pos, random) -> level.getFluidState(pos).is(FluidTags.WATER),
                         RegisterSpawnPlacementsEvent.Operation.REPLACE);
             } else {
-                event.register(type.get(), SpawnPlacementType.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                event.register(type.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                         (t, level, reason, pos, random) -> Mob.checkMobSpawnRules(t, level, reason, pos, random)
                                 && level.getRawBrightness(pos, 0) > 8,
                         RegisterSpawnPlacementsEvent.Operation.REPLACE);
