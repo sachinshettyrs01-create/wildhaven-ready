@@ -245,8 +245,8 @@ public class WildhavenClient {
             if (shape.equals("quad")) {
                 for (String name : new String[] {"leg1", "leg4"}) root.getChild(name).xRot = step;
                 for (String name : new String[] {"leg2", "leg3"}) root.getChild(name).xRot = -step;
-                for (String name : new String[] {"leg1", "leg3"}) root.getChild(name).getChild("knee").xRot = Mth.max(0, -step) * 0.75F;
-                for (String name : new String[] {"leg2", "leg4"}) root.getChild(name).getChild("knee").xRot = Mth.max(0, step) * 0.75F;
+                for (String name : new String[] {"leg1", "leg3"}) root.getChild(name).getChild("knee").xRot = Math.max(0, -step) * 0.75F;
+                for (String name : new String[] {"leg2", "leg4"}) root.getChild(name).getChild("knee").xRot = Math.max(0, step) * 0.75F;
                 ModelPart tail = root.getChild("tail");
                 tail.xRot = 0.35F + Mth.sin(age * 0.12F) * 0.12F;
                 tail.getChild("tail_tip").xRot = Mth.sin(age * 0.17F) * 0.18F;
