@@ -1,5 +1,8 @@
 {
  "itemGroup.wildhaven": "Wildhaven",
+ "item.wildhaven.field_guide": "Wildhaven Field Guide",
+ "key.categories.wildhaven": "Wildhaven",
+ "key.wildhaven.open_field_guide": "Open Wildhaven Field Guide",
  "entity.wildhaven.giraffe": "Giraffe",
  "item.wildhaven.giraffe_spawn_egg": "Giraffe Spawn Egg",
  "entity.wildhaven.zebra": "Zebra",

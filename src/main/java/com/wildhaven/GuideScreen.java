@@ -4,8 +4,10 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -15,6 +17,11 @@ public class GuideScreen extends Screen {
     private String query = "";
     private int scroll;
     private int maxScroll;
+    private String category = "All";
+    private float previewZoom = 28;
+    private float previewYaw;
+    private double dragX;
+    private boolean draggingPreview;
 
     public GuideScreen() {
         super(Component.literal("Wildhaven Animal Guide"));
@@ -34,11 +41,21 @@ public class GuideScreen extends Screen {
             query = text;
             list.filter(text);
         });
-        list = new Animals(minecraft, left, height - 56, 48);
+        list = new Animals(minecraft, left, height - 60, 54);
         list.setX(10);
         list.filter(query);
         addRenderableWidget(search);
         addRenderableWidget(list);
+        String[] categories = {"All", "Mammals", "Birds", "Aquatic", "Reptiles"};
+        int tabX = left + 10;
+        int tabWidth = Math.max(43, (width - tabX - 10) / categories.length - 2);
+        for (String tab : categories) {
+            addRenderableWidget(Button.builder(Component.literal(tab), button -> {
+                category = tab;
+                list.filter(query);
+            }).bounds(tabX, 24, tabWidth, 20).build());
+            tabX += tabWidth + 2;
+        }
         setInitialFocus(search);
     }
 
@@ -46,34 +63,37 @@ public class GuideScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
         g.drawCenteredString(font, title, width / 2, 8, 0xFFD700);
-        int x = width / 3 + 30;
+        int x = width / 3 + 18;
+        g.fill(6, 20, width / 3 + 4, height - 6, 0xAA17130D);
+        g.fill(width / 3 + 8, 48, width - 8, height - 6, 0xAA17130D);
         if (list.children().isEmpty()) {
-            g.drawString(font, "No animals found", x, 50, 0xAAAAAA);
+            g.drawString(font, "No animals found", x, 190, 0xAAAAAA);
         } else if (selected == null) {
-            g.drawString(font, "Click an animal", x, 50, 0xAAAAAA);
+            g.drawString(font, "Choose an animal from the field index", x, 190, 0xAAAAAA);
         } else {
             Species s = selected;
+            renderPreview(g, s, mouseX, mouseY);
             String[] lines = {
                 name(s),
-                "Found in: " + Habitats.ALL.getOrDefault(s.id(), "Spawn egg only"),
-                "Lives: " + (s.aquatic() ? "In water" : "On land"),
-                "Health: " + (int) (6 + 14 * s.size()) / 2 + " hearts",
-                "Size: " + (s.size() < 0.6F ? "Small" : s.size() < 1.4F ? "Medium" : "Large"),
-                "Behaviour: Never attacks. " + (s.aquatic() ? "Swims around and follows its food." : "Wanders, runs away when hurt and follows you if you hold its food."),
-                "Special: " + (s.shape().equals("bird") ? "Flutters down slowly and takes no fall damage." : s.aquatic() ? "Breathes underwater." : "Stays afloat in water."),
-                "Favourite food: " + Taming.of(s.id()).foodNames(),
-                "Taming: " + (Taming.of(s.id()).sneak() ? "Crouch and right-click" : "Right-click") + " an adult with its food. 1 in " + Taming.of(s.id()).chance() + " chance each try.",
-                "Once tamed: Follows you. Right-click with an empty hand to make it stay or follow." + (s.aquatic() ? " It can only follow through water." : ""),
-                "Breeding: " + "Tame both adults, then feed both again." + " Babies are born wild.",
-                "Drops: No items, only XP.",
+                "Naturalist name: " + naturalistGroup(s),
+                "Habitat: " + Habitats.ALL.getOrDefault(s.id(), "Wild places; often biome-dependent"),
+                "Diet & taming: " + Taming.of(s.id()).foodNames(),
+                "Temperament: " + (s.carnivore() ? "Wary predator; approaches cautiously" : "Generally peaceful; startles when hurt"),
+                "Vitality: " + (int) (6 + 14 * s.size()) / 2 + " hearts    Travel: " + (s.aquatic() ? "Aquatic" : "0.25 blocks/tick"),
+                "Damage: " + (s.carnivore() ? "Natural attacks are not yet enabled" : "No attack damage"),
+                "Taming: " + (Taming.of(s.id()).sneak() ? "Crouch and right-click" : "Right-click")
+                        + " an adult with its food (" + Taming.of(s.id()).chance() + " chance: 1 in " + Taming.of(s.id()).chance() + ").",
+                "Breeding: Tame two adults, then feed both their preferred food. Babies are born wild.",
+                "Field note: " + fieldNote(s),
+                "Drops: No items; ordinary experience only.",
                 "Spawn: /summon wildhaven:" + s.id()
             };
-            int y = 50 - scroll;
-            g.enableScissor(x, 48, width, height - 8);
+            int y = 181 - scroll;
+            g.enableScissor(x, 178, width - 12, height - 8);
             for (String line : lines) {
-                for (FormattedCharSequence part : font.split(Component.literal(line), width - x - 10)) {
+                for (FormattedCharSequence part : font.split(Component.literal(line), width - x - 22)) {
                     g.drawString(font, part, x, y, 0xFFFFFF);
-                    y += 11;
+                    y += 12;
                 }
                 y += 4;
             }
@@ -84,6 +104,10 @@ public class GuideScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX > width / 3 + 8 && mouseY >= 52 && mouseY <= 170) {
+            previewZoom = net.minecraft.util.Mth.clamp(previewZoom + (float) scrollY * 2, 16, 48);
+            return true;
+        }
         if (mouseX > width / 3 + 20) {
             scroll = net.minecraft.util.Mth.clamp(scroll - (int) (scrollY * 12), 0, maxScroll);
             return true;
@@ -96,6 +120,79 @@ public class GuideScreen extends Screen {
         return false;
     }
 
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && selected != null && mouseX > width / 3 + 8 && mouseY >= 52 && mouseY <= 170) {
+            draggingPreview = true;
+            dragX = mouseX;
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingPreview && button == 0) {
+            previewYaw += (float) (mouseX - this.dragX) * 1.4F;
+            this.dragX = mouseX;
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        draggingPreview = false;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    private void renderPreview(GuiGraphics graphics, Species species, int mouseX, int mouseY) {
+        int centerX = width * 2 / 3 + 10;
+        graphics.fill(width / 3 + 18, 54, width - 18, 169, 0x663B352A);
+        graphics.drawCenteredString(font, "LIVE FIELD OBSERVATION  •  drag to turn, scroll to zoom",
+                centerX, 58, 0xE2D6B8);
+        if (minecraft.level == null) return;
+        var type = Wildhaven.ANIMALS.get(species);
+        if (type == null) return;
+        WildAnimal animal = type.get().create(minecraft.level);
+        if (animal != null) {
+            animal.setYRot(previewYaw);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, centerX - 40, 64, centerX + 40, 164,
+                    (int) previewZoom, previewYaw * net.minecraft.util.Mth.DEG_TO_RAD, mouseX, mouseY, animal);
+        }
+    }
+
+    private static String naturalistGroup(Species species) {
+        return switch (species.shape()) {
+            case "bird" -> "Aves (bird)";
+            case "fish" -> "Aquatic vertebrate";
+            case "snake" -> "Reptile";
+            case "reptile" -> "Reptile / amphibian";
+            default -> isReptile(species) ? "Reptile / amphibian" : "Mammal";
+        };
+    }
+
+    private static String fieldNote(Species species) {
+        return switch (species.shape()) {
+            case "bird" -> "Watch for short bursts of wing motion and careful head turns while it searches its surroundings.";
+            case "fish" -> "A steady body wave carries it through water; the tail supplies most of its forward thrust.";
+            case "snake" -> "A low, sinuous posture helps it thread through ground cover and sheltered places.";
+            case "reptile" -> "A low profile and flexible tail help it move through sheltered shoreline habitat.";
+            default -> species.aquatic()
+                    ? "It is adapted to spend its time in water and follows aquatic foods."
+                    : "Observe its gait, feeding preference, and preferred biome; startled animals may flee.";
+        };
+    }
+
+    private static boolean isReptile(Species species) {
+        String id = species.id();
+        return id.contains("snake") || id.contains("python") || id.contains("viper") || id.contains("cobra")
+                || id.contains("mamba") || id.contains("anaconda") || id.contains("crocodile")
+                || id.contains("alligator") || id.contains("gharial") || id.contains("lizard")
+                || id.contains("komodo") || id.contains("gila") || id.contains("bullfrog")
+                || id.contains("salamander");
+    }
+
     private class Animals extends ObjectSelectionList<Row> {
         Animals(Minecraft mc, int w, int h, int y) {
             super(mc, w, h, y, 16);
@@ -105,6 +202,13 @@ public class GuideScreen extends Screen {
             String q = text.trim().toLowerCase(Locale.ROOT);
             clearEntries();
             Species.ALL.stream()
+                    .filter(s -> switch (category) {
+                        case "Mammals" -> !s.aquatic() && !s.shape().equals("bird") && !isReptile(s);
+                        case "Birds" -> s.shape().equals("bird");
+                        case "Aquatic" -> s.aquatic();
+                        case "Reptiles" -> isReptile(s);
+                        default -> true;
+                    })
                     .filter(s -> (name(s) + " " + Habitats.ALL.getOrDefault(s.id(), "")).toLowerCase(Locale.ROOT).contains(q))
                     .sorted(java.util.Comparator.comparing((Species s) -> name(s)))
                     .forEach(s -> addEntry(new Row(s)));

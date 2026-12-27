@@ -23,6 +23,8 @@ public class Wildhaven {
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
+    static final DeferredHolder<Item, Item> FIELD_GUIDE = ITEMS.register("field_guide",
+            () -> new Item(new Item.Properties().stacksTo(1)));
     static final Map<Species, DeferredHolder<EntityType<?>, EntityType<WildAnimal>>> ANIMALS = new LinkedHashMap<>();
 
     static {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " PF",
+    "PLP",
+    " PP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "F": "minecraft:feather",
+    "L": "minecraft:leather"
+  },
+  "result": {
+    "id": "wildhaven:field_guide",
+    "count": 1
+  }
+}

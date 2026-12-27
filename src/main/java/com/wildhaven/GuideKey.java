@@ -10,10 +10,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.lwjgl.glfw.GLFW;
 
 public class GuideKey {
-    static final KeyMapping OPEN = new KeyMapping("key.wildhaven.guide", InputConstants.Type.KEYSYM,
+    static final KeyMapping OPEN = new KeyMapping("key.wildhaven.open_field_guide", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_P, "key.categories.wildhaven");
 
     @EventBusSubscriber(modid = Wildhaven.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -35,6 +36,14 @@ public class GuideKey {
         static void join(ClientPlayerNetworkEvent.LoggingIn event) {
             event.getPlayer().displayClientMessage(
                     Component.literal("Wildhaven: press P to open the Animal Guide"), false);
+        }
+
+        @SubscribeEvent
+        static void openBook(PlayerInteractEvent.RightClickItem event) {
+            if (event.getLevel().isClientSide && event.getItemStack().is(Wildhaven.FIELD_GUIDE.get())) {
+                Minecraft.getInstance().setScreen(new GuideScreen());
+                event.setCanceled(true);
+            }
         }
     }
 }
