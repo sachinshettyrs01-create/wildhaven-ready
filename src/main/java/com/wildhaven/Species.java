@@ -222,6 +222,6 @@ public record Species(String id, String shape, boolean carnivore, float size, in
 
     public static Species byId(String id) {
         for (Species s : ALL) if (s.id.equals(id)) return s;
-        return ALL.get(0);
+        throw new IllegalArgumentException("Unknown Wildhaven species: " + id);
     }
 }

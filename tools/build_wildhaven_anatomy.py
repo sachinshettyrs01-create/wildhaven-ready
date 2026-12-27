@@ -37,8 +37,24 @@ def profile(species_id: str, shape: str, size: float) -> tuple[float, ...]:
     else:
         base = (1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
     scale = min(1.18, max(0.82, 0.92 + size * 0.055))
-    return tuple(round(base[index] * variation[index] * (scale if index < 3 else 1), 3)
-                 for index in range(6))
+    anatomy = [round(base[index] * variation[index] * (scale if index < 3 else 1), 3)
+               for index in range(6)]
+    if any(term in species_id for term in ("kangaroo", "wallaby", "hare", "jerboa", "frog")):
+        stride_frequency = 0.88
+    elif any(term in species_id for term in ("elephant", "rhino", "hippo", "whale", "moose", "bison")):
+        stride_frequency = 0.48
+    elif any(term in species_id for term in ("lion", "tiger", "leopard", "cheetah", "jaguar", "lynx")):
+        stride_frequency = 0.76
+    elif shape == "bird":
+        stride_frequency = 0.82
+    else:
+        stride_frequency = 0.60
+    stride_frequency *= 0.92 + digest[6] / 255.0 * 0.16
+    stride_amplitude = 0.9 + digest[7] / 255.0 * 0.28
+    tail_speed = 0.10 + digest[8] / 255.0 * 0.08
+    idle_sway = 0.012 + digest[9] / 255.0 * 0.018
+    return tuple(anatomy + [round(stride_frequency, 3), round(stride_amplitude, 3),
+                            round(tail_speed, 3), round(idle_sway, 3)])
 
 
 def main() -> None:
@@ -56,9 +72,10 @@ import java.util.Map;
 /** Generated per-species proportions used to give every registered animal its own silhouette. */
 final class SpeciesAnatomy {
     record Profile(float bodyWidth, float bodyHeight, float bodyLength, float headScale,
-                   float limbScale, float tailScale) {}
+                   float limbScale, float tailScale, float strideFrequency, float strideAmplitude,
+                   float tailSpeed, float idleSway) {}
 
-    private static final Profile DEFAULT = new Profile(1, 1, 1, 1, 1, 1);
+    private static final Profile DEFAULT = new Profile(1, 1, 1, 1, 1, 1, 0.6F, 1, 0.13F, 0.02F);
     private static final Map<String, Profile> PROFILES = Map.ofEntries(
 """
         + ",\n".join(entries)

@@ -148,8 +148,8 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
     }
 
     @Override
-    public double getPassengersRidingOffset() {
-        return species().riderSeatHeight();
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scaleFactor) {
+        return new Vec3(0.0, species().riderSeatHeight() * scaleFactor, 0.0);
     }
 
     @Override

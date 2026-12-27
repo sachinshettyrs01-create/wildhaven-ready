@@ -1,6 +1,7 @@
 package com.wildhaven;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wildhaven.client.model.species.SpeciesModelFactory;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -30,7 +31,7 @@ public class WildhavenClient {
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         Wildhaven.ANIMALS.forEach((s, type) -> event.registerEntityRenderer(type.get(), ctx ->
                 new MobRenderer<WildAnimal, Model>(ctx,
-                        new Model(ctx.bakeLayer(layer(key(s))), s), 0.4F * s.size()) {
+                        SpeciesModelFactory.create(ctx.bakeLayer(layer(key(s))), s), 0.4F * s.size()) {
                     private final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
                             Wildhaven.ID, "textures/entity/" + s.id() + ".png");
 
@@ -95,12 +96,16 @@ public class WildhavenClient {
                         CubeListBuilder.create().texOffs(0, 0).addBox(-1.75F, -0.5F, -3.5F, 3.5F, 1, 3),
                         PartPose.offset(0, 2.3F, -3));
                 if (neck) {
+                    float lowerNeckLength = species.id().equals("giraffe") ? 16 : 9;
+                    float upperNeckLength = species.id().equals("giraffe") ? 13 : 8;
                     PartDefinition lower = r.addOrReplaceChild("neck_lower",
-                            CubeListBuilder.create().texOffs(0, 0).addBox(-2, -8, -2, 4, 9, 4),
+                            CubeListBuilder.create().texOffs(0, 0)
+                                    .addBox(-2, -lowerNeckLength + 1, -2, 4, lowerNeckLength, 4),
                             PartPose.offset(0, 12, -6));
                     lower.addOrReplaceChild("neck_upper",
-                            CubeListBuilder.create().texOffs(0, 0).addBox(-1.5F, -7, -1.5F, 3, 8, 3),
-                            PartPose.offset(0, -7, -1));
+                            CubeListBuilder.create().texOffs(0, 0)
+                                    .addBox(-1.5F, -upperNeckLength + 1, -1.5F, 3, upperNeckLength, 3),
+                            PartPose.offset(0, -lowerNeckLength + 1, -1));
                 }
                 for (int side : new int[] {-1, 1}) {
                     String n = side < 0 ? "l" : "r";
@@ -284,10 +289,6 @@ public class WildhavenClient {
                                 .addBox(side < 0 ? -8 : 3, -10, -4, 5, 6, 1),
                         PartPose.ZERO);
             }
-        } else if (id.equals("giraffe")) {
-            PartDefinition neck = root.getChild("neck_lower");
-            neck.yScale = 1.5F;
-            neck.getChild("neck_upper").yScale = 1.35F;
         } else if (id.equals("peacock")) {
             for (int i = 0; i < 7; i++) {
                 float spread = (i - 3) * 1.15F;
@@ -338,14 +339,14 @@ public class WildhavenClient {
                 PartPose.offset(0, 3.5F, -0.1F));
     }
 
-    static class Model extends HierarchicalModel<WildAnimal> {
+    public static class Model extends HierarchicalModel<WildAnimal> {
         private final ModelPart root;
         private final SpeciesAnatomy.Profile anatomy;
         private float sitBlend;
         private float movementBlend;
         private float flightBlend;
 
-        Model(ModelPart root, Species species) {
+        public Model(ModelPart root, Species species) {
             this.root = root;
             this.anatomy = SpeciesAnatomy.forSpecies(species.id());
         }
@@ -368,7 +369,7 @@ public class WildhavenClient {
 
             ModelPart torso = root.getChild("body");
             torso.xScale = anatomy.bodyWidth();
-            torso.yScale = anatomy.bodyHeight() + Mth.sin(age * 0.08F) * 0.025F;
+            torso.yScale = anatomy.bodyHeight() + Mth.sin(age * 0.08F) * anatomy.idleSway();
             torso.zScale = anatomy.bodyLength();
             root.y = 4.0F * sitBlend;
             ModelPart head = root.getChild("head");
@@ -376,7 +377,8 @@ public class WildhavenClient {
             head.yScale = anatomy.headScale();
             head.zScale = anatomy.headScale();
             head.yRot = yaw * Mth.DEG_TO_RAD;
-            float gaitBob = Mth.cos(swing * 0.6662F * 2.0F) * movementBlend;
+            float phase = swing * anatomy.strideFrequency() * 2.0F;
+            float gaitBob = Mth.cos(phase) * movementBlend * anatomy.strideAmplitude();
             head.xRot = pitch * Mth.DEG_TO_RAD + Mth.sin(age * 0.11F) * 0.025F
                     - gaitBob * 0.025F + sitBlend * 0.16F;
 
@@ -394,9 +396,8 @@ public class WildhavenClient {
                 root.getChild(tailName).zScale = anatomy.tailScale();
             }
             if (root.hasChild("chest")) {
-                root.getChild("chest").yScale = 1 + Mth.sin(age * 0.08F) * 0.025F;
+                root.getChild("chest").yScale = 1 + Mth.sin(age * 0.08F) * anatomy.idleSway();
             }
-            float phase = swing * 0.6662F * 2.0F;
             String shape = a.species().shape();
             if (shape.equals("quad")) {
                 torso.xRot = 0.12F * sitBlend + gaitBob * 0.025F;
@@ -404,26 +405,27 @@ public class WildhavenClient {
                 animateQuadrupedLeg("leg2", -0.9F, 1.65F, -0.45F, phase, Mth.PI, true);
                 animateQuadrupedLeg("leg3", 1.15F, -1.7F, 0.5F, phase, Mth.PI, false);
                 animateQuadrupedLeg("leg4", 1.15F, -1.7F, 0.5F, phase, 0, false);
-                animateTail(root.getChild("tail_1"), 0, age, 0.25F);
+                animateTail(root.getChild("tail_1"), 0, age, 0.18F);
                 if (root.hasChild("neck_lower")) {
                     ModelPart neck = root.getChild("neck_lower");
-                    neck.xRot = -0.08F - gaitBob * 0.035F + Mth.sin(age * 0.07F) * 0.018F;
+                    neck.xRot = -0.08F - gaitBob * 0.035F + Mth.sin(age * 0.07F) * anatomy.idleSway();
                     neck.getChild("neck_upper").xRot = 0.14F + gaitBob * 0.02F;
                 }
                 if (root.getChild("head").hasChild("trunk_1")) {
                     ModelPart trunk1 = root.getChild("head").getChild("trunk_1");
-                    trunk1.xRot = 0.61F + Mth.sin(age * 0.08F) * 0.045F;
+                    trunk1.xRot = 0.61F + Mth.sin(age * anatomy.tailSpeed()) * 0.045F;
                     ModelPart trunk2 = trunk1.getChild("trunk_2");
-                    trunk2.xRot = 0.44F + Mth.sin(age * 0.08F - 0.65F) * 0.04F;
+                    trunk2.xRot = 0.44F + Mth.sin(age * anatomy.tailSpeed() - 0.65F) * 0.04F;
                     ModelPart trunk3 = trunk2.getChild("trunk_3");
-                    trunk3.xRot = 0.2F + Mth.sin(age * 0.08F - 1.3F) * 0.035F;
-                    trunk3.getChild("trunk_4").xRot = -0.1F + Mth.sin(age * 0.08F - 1.95F) * 0.03F;
+                    trunk3.xRot = 0.2F + Mth.sin(age * anatomy.tailSpeed() - 1.3F) * 0.035F;
+                    trunk3.getChild("trunk_4").xRot = -0.1F
+                            + Mth.sin(age * anatomy.tailSpeed() - 1.95F) * 0.03F;
                 }
             } else if (shape.equals("bird")) {
                 animateBirdLeg("leg1", phase, 0);
                 animateBirdLeg("leg2", phase, Mth.PI);
                 torso.xRot = 0.2F * sitBlend;
-                float flap = Mth.sin(age * 0.7F) * 1.1F * flightBlend;
+                float flap = Mth.sin(age * anatomy.strideFrequency()) * 1.1F * flightBlend;
                 animateWing("left", flap, -1);
                 animateWing("right", -flap, 1);
                 animateTail(root.getChild("tail_1"), 0, age, 0.15F);
@@ -463,7 +465,7 @@ public class WildhavenClient {
                                          float restFoot, float phase, float phaseOffset, boolean foreleg) {
             ModelPart upper = root.getChild(name);
             float legPhase = phase + phaseOffset;
-            float swing = Mth.cos(legPhase) * 1.05F * movementBlend;
+            float swing = Mth.cos(legPhase) * 1.05F * movementBlend * anatomy.strideAmplitude();
             float lift = Math.max(0.0F, Mth.sin(legPhase - 0.5F)) * movementBlend;
             upper.xRot = Mth.lerp(sitBlend, swing, restUpper);
             ModelPart knee = upper.getChild("knee");
@@ -492,8 +494,11 @@ public class WildhavenClient {
         }
 
         private void animateTail(ModelPart segment, int index, float age, float restAngle) {
-            segment.xRot = restAngle + Mth.sin(age * 0.13F - index * 0.65F) * (0.08F + index * 0.018F);
-            segment.yRot = Mth.sin(age * 0.11F - index * 0.65F) * (0.035F + index * 0.018F);
+            float segmentRest = restAngle * (float) Math.pow(0.75F, index);
+            segment.xRot = segmentRest
+                    + Mth.sin(age * anatomy.tailSpeed() - index * 0.65F) * (0.08F + index * 0.018F);
+            segment.yRot = Mth.sin(age * anatomy.tailSpeed() * 0.85F - index * 0.65F)
+                    * (0.035F + index * 0.018F);
             String next = "tail_" + (index + 2);
             if (segment.hasChild(next)) animateTail(segment.getChild(next), index + 1, age, restAngle * 0.75F);
         }

@@ -5,7 +5,7 @@ from pathlib import Path
 import hashlib
 import random
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, PngImagePlugin
 
 
 TEXTURES = Path(__file__).parents[1] / "src/main/resources/assets/wildhaven/textures/entity"
@@ -32,7 +32,10 @@ def species_pattern(name: str) -> str:
 
 
 def shade(path: Path) -> None:
-    original = Image.open(path).convert("RGBA").resize((SIZE, SIZE), Image.Resampling.NEAREST)
+    with Image.open(path) as source:
+        if source.info.get("wildhaven_texture_pass") == "shade-v2":
+            return
+        original = source.convert("RGBA").resize((SIZE, SIZE), Image.Resampling.NEAREST)
     name = path.stem
     pattern = species_pattern(name)
     seed = int.from_bytes(hashlib.sha256(name.encode()).digest()[:8], "big")
@@ -79,7 +82,9 @@ def shade(path: Path) -> None:
     eye.rectangle((0, 112, 2, 114), fill=(230, 218, 188, 255))
     eye.point((1, 113), fill=(20, 15, 11, 255))
     eye.point((1, 112), fill=(255, 255, 244, 255))
-    original.save(path, format="PNG", optimize=True)
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("wildhaven_texture_pass", "shade-v2")
+    original.save(path, format="PNG", optimize=True, pnginfo=metadata)
 
 
 def main() -> None:
