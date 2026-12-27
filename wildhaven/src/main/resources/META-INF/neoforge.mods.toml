@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="wildhaven"
+version="1.0.0"
+displayName="Wildhaven"
+description="Original animal mod with animals from around the world."
+
+[[dependencies.wildhaven]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+
+[[dependencies.wildhaven]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
