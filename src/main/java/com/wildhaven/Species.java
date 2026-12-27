@@ -3,6 +3,20 @@ package com.wildhaven;
 import java.util.List;
 
 public record Species(String id, String shape, boolean carnivore, float size, int color, boolean aquatic, String look) {
+    public boolean rideable() {
+        return size >= 1.2F || id.equals("zebra") || id.equals("wild_donkey") || id.equals("ostrich")
+                || id.equals("red_kangaroo") || id.equals("wallaby") || id.equals("emu")
+                || id.equals("rhea") || id.equals("reindeer");
+    }
+
+    public float riderSeatHeight() {
+        return Math.max(0.65F, size * 0.62F);
+    }
+
+    public float jumpStrength() {
+        return Math.min(1.05F, 0.55F + size * 0.16F);
+    }
+
     public static final List<Species> ALL = List.of(
         new Species("giraffe", "quad", false, 2.2f, 0xd9a441, false, "neck_horns"),
         new Species("zebra", "quad", false, 1.3f, 0xeeeeee, false, "ears"),

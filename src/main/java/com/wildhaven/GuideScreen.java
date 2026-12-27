@@ -22,6 +22,7 @@ public class GuideScreen extends Screen {
     private float previewYaw;
     private double dragX;
     private boolean draggingPreview;
+    private int previewPose;
 
     public GuideScreen() {
         super(Component.literal("Wildhaven Animal Guide"));
@@ -56,6 +57,10 @@ public class GuideScreen extends Screen {
             }).bounds(tabX, 24, tabWidth, 20).build());
             tabX += tabWidth + 2;
         }
+        addRenderableWidget(Button.builder(Component.literal("Pose: " + poseName()), button -> {
+            previewPose = (previewPose + 1) % 4;
+            button.setMessage(Component.literal("Pose: " + poseName()));
+        }).bounds(width / 3 + 18, 46, 104, 18).build());
         setInitialFocus(search);
     }
 
@@ -157,9 +162,21 @@ public class GuideScreen extends Screen {
         WildAnimal animal = type.get().create(minecraft.level);
         if (animal != null) {
             animal.setYRot(previewYaw);
+            animal.setSitting(previewPose == 2);
+            animal.setSaddled(previewPose == 3 && species.rideable());
+            animal.walkAnimation.update(previewPose == 1 ? 1 : 0, 1);
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, centerX - 40, 64, centerX + 40, 164,
                     (int) previewZoom, previewYaw * net.minecraft.util.Mth.DEG_TO_RAD, mouseX, mouseY, animal);
         }
+    }
+
+    private String poseName() {
+        return switch (previewPose) {
+            case 1 -> "Walking";
+            case 2 -> "Sitting";
+            case 3 -> "Saddled";
+            default -> "Standing";
+        };
     }
 
     private static String naturalistGroup(Species species) {

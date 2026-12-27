@@ -29,7 +29,8 @@ public class WildhavenClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         Wildhaven.ANIMALS.forEach((s, type) -> event.registerEntityRenderer(type.get(), ctx ->
-                new MobRenderer<WildAnimal, Model>(ctx, new Model(ctx.bakeLayer(layer(key(s)))), 0.4F * s.size()) {
+                new MobRenderer<WildAnimal, Model>(ctx,
+                        new Model(ctx.bakeLayer(layer(key(s))), s), 0.4F * s.size()) {
                     private final ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
                             Wildhaven.ID, "textures/entity/" + s.id() + ".png");
 
@@ -47,7 +48,7 @@ public class WildhavenClient {
     }
 
     static String key(Species s) {
-        return s.look().isEmpty() ? s.shape() : s.shape() + "_" + s.look();
+        return s.id();
     }
 
     static void box(PartDefinition root, String name, float x, float y, float z, int w, int h, int d,
@@ -71,9 +72,13 @@ public class WildhavenClient {
 
     // The ground is at y = 24; the front of each animal faces negative z
     static LayerDefinition mesh(String key) {
-        String[] parts = key.split("_");
-        String shape = parts[0];
-        java.util.Set<String> look = java.util.Set.of(java.util.Arrays.copyOfRange(parts, 1, parts.length));
+        return mesh(Species.byId(key));
+    }
+
+    static LayerDefinition mesh(Species species) {
+        String shape = species.shape();
+        java.util.Set<String> look = species.look().isEmpty() ? java.util.Set.of()
+                : java.util.Set.of(species.look().split("_"));
         boolean neck = look.contains("neck");
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition r = mesh.getRoot();
@@ -109,15 +114,18 @@ public class WildhavenClient {
                     }
                 }
                 if (look.contains("trunk")) {
-                    PartDefinition trunk = h.addOrReplaceChild("trunk",
+                    PartDefinition trunk = h.addOrReplaceChild("trunk_1",
                             CubeListBuilder.create().texOffs(0, 0).addBox(-1, -0.5F, -3, 2, 2, 4),
                             PartPose.offset(0, 1, -5));
-                    PartDefinition middle = trunk.addOrReplaceChild("trunk_mid",
+                    PartDefinition middle = trunk.addOrReplaceChild("trunk_2",
                             CubeListBuilder.create().texOffs(0, 0).addBox(-0.9F, -0.5F, -4, 1.8F, 1.8F, 4),
                             PartPose.offset(0, 0, -3));
-                    middle.addOrReplaceChild("trunk_tip",
-                            CubeListBuilder.create().texOffs(0, 0).addBox(-0.75F, -0.5F, -3, 1.5F, 1.5F, 3),
+                    PartDefinition upper = middle.addOrReplaceChild("trunk_3",
+                            CubeListBuilder.create().texOffs(0, 0).addBox(-0.8F, -0.5F, -3.5F, 1.6F, 1.6F, 3.5F),
                             PartPose.offset(0, 0, -3.5F));
+                    upper.addOrReplaceChild("trunk_4",
+                            CubeListBuilder.create().texOffs(0, 0).addBox(-0.75F, -0.5F, -3, 1.5F, 1.5F, 3),
+                            PartPose.offset(0, 0, -3));
                 }
                 if (look.contains("nosehorn")) part(h, "nosehorn", 48, -0.5F, -7, -6, 1, 4, 1);
                 if (look.contains("mane")) part(h, "mane", 0, -5, -5, -3, 10, 10, 3);
@@ -127,12 +135,14 @@ public class WildhavenClient {
                 limb(r, "leg3", -2.5F, 18, 5, 1.0F);
                 limb(r, "leg4", 2.5F, 18, 5, 1.0F);
                 int t = look.contains("bushy") ? 4 : 2;
-                PartDefinition tail = r.addOrReplaceChild("tail",
+                PartDefinition tail = r.addOrReplaceChild("tail_1",
                         CubeListBuilder.create().texOffs(0, 0).addBox(-t / 2F, 0, 0, t, 5, t),
                         PartPose.offset(0, 11, 7));
-                tail.addOrReplaceChild("tail_tip",
-                        CubeListBuilder.create().texOffs(0, 0).addBox(-t / 2F, 0, 0, t, 4, t),
-                        PartPose.offset(0, 4, 0));
+                for (int i = 2; i <= 4; i++) {
+                    tail = tail.addOrReplaceChild("tail_" + i,
+                            CubeListBuilder.create().texOffs(0, 0).addBox(-t / 2F, 0, 0, t, 4, t),
+                            PartPose.offset(0, 3.5F, 0));
+                }
             }
             case "bird" -> {
                 box(r, "body", -3, -4, -4, 6, 7, 9, 0, 16, 0);
@@ -153,47 +163,78 @@ public class WildhavenClient {
                     PartDefinition wing = r.addOrReplaceChild("wing_" + side,
                             CubeListBuilder.create().texOffs(0, 0).addBox(-1, -1, -3, 2, 3, 7),
                             PartPose.offset(sign * 3, 13, 0));
-                    wing.addOrReplaceChild("wing_tip_" + side,
-                            CubeListBuilder.create().texOffs(0, 0).addBox(sign < 0 ? -3 : 1, -0.5F, -2, 2, 2, 6),
+                    PartDefinition outer = wing.addOrReplaceChild("wing_outer_" + side,
+                            CubeListBuilder.create().texOffs(0, 0).addBox(sign < 0 ? -4 : 2, -0.5F, -2, 2, 2, 6),
+                            PartPose.offset(sign * 1.5F, 0, 0));
+                    outer.addOrReplaceChild("wing_feathers_" + side,
+                            CubeListBuilder.create().texOffs(0, 0)
+                                    .addBox(sign < 0 ? -5 : 3, 0, -1, 2, 1, 6),
                             PartPose.offset(sign * 1.5F, 0, 0));
                 }
-                box(r, "tail", -2, 0, 0, 4, 1, 5, 0, 14, 5);
+                PartDefinition tail = r.addOrReplaceChild("tail_1",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-2, 0, 0, 4, 1, 3),
+                        PartPose.offset(0, 14, 5));
+                tail.addOrReplaceChild("tail_2",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-2, 0, 0, 4, 1, 3),
+                        PartPose.offset(0, 0, 2.5F));
             }
             case "fish" -> {
                 box(r, "body", -3, -4, -7, 6, 8, 11, 0, 19, 0);
-                PartDefinition trunk = r.addOrReplaceChild("body_rear",
+                PartDefinition trunk = r.addOrReplaceChild("tail_1",
                         CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, -3, 0, 5, 6, 7),
                         PartPose.offset(0, 19, 3));
-                trunk.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(0, 0)
-                                .addBox(-0.5F, -1, 0, 1, 2, 4),
+                PartDefinition tail2 = trunk.addOrReplaceChild("tail_2",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-2, -2.5F, 0, 4, 5, 6),
                         PartPose.offset(0, 0, 6));
+                PartDefinition tail3 = tail2.addOrReplaceChild("tail_3",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-1, -1.5F, 0, 2, 3, 5),
+                        PartPose.offset(0, 0, 5));
+                tail3.addOrReplaceChild("tail_fluke",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-0.5F, -5, 0, 1, 10, 5),
+                        PartPose.offset(0, 0, 4));
                 PartDefinition h = head(r, 5, 6, 4, 19, -7);
                 if (look.contains("lance")) part(h, "lance", 48, -0.5F, -1, -11, 1, 1, 7);
                 box(r, "dorsal_fin", -0.5F, -4, -1, 1, 4, 4, 0, 15, 0);
                 box(r, "pectoral_left", -5, 0, -2, 5, 1, 4, -3, 21, -2);
                 box(r, "pectoral_right", 0, 0, -2, 5, 1, 4, 3, 21, -2);
-                box(r, "tail_fluke", -0.5F, -5, 0, 1, 10, 6, 0, 19, 9);
             }
             case "reptile" -> {
                 box(r, "body", -3, -3, -7, 6, 6, 13, 0, 18, 0);
                 box(r, "belly", -2.5F, 0, -6, 5, 2, 11, 0, 20, 0);
                 PartDefinition h = head(r, 5, 4, 7, 18, -7);
-                h.addOrReplaceChild("jaw",
-                        CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, -0.5F, -5, 5, 1.5F, 5),
+                h.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(0, 0)
+                                .addBox(-2.5F, -0.5F, -5, 5, 1.5F, 5),
                         PartPose.offset(0, 1.5F, -1));
                 limb(r, "leg1", -2, 20, -4, 0.9F);
                 limb(r, "leg2", 2, 20, -4, 0.9F);
                 limb(r, "leg3", -2, 20, 4, 0.9F);
                 limb(r, "leg4", 2, 20, 4, 0.9F);
-                PartDefinition tail = r.addOrReplaceChild("tail",
+                PartDefinition tail = r.addOrReplaceChild("tail_1",
                         CubeListBuilder.create().texOffs(0, 0).addBox(-2, -2, 0, 4, 4, 6),
                         PartPose.offset(0, 18, 6));
-                PartDefinition mid = tail.addOrReplaceChild("tail_mid",
+                PartDefinition mid = tail.addOrReplaceChild("tail_2",
                         CubeListBuilder.create().texOffs(0, 0).addBox(-1.5F, -1.5F, 0, 3, 3, 6),
                         PartPose.offset(0, 0, 5));
-                mid.addOrReplaceChild("tail_tip",
-                        CubeListBuilder.create().texOffs(0, 0).addBox(-1, -1, 0, 2, 2, 6),
+                PartDefinition tail3 = mid.addOrReplaceChild("tail_3",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-1.2F, -1.2F, 0, 2.4F, 2.4F, 5),
                         PartPose.offset(0, 0, 5));
+                tail3.addOrReplaceChild("tail_4",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-1, -1, 0, 2, 2, 6),
+                        PartPose.offset(0, 0, 4));
+            }
+            case "snake" -> {
+                box(r, "body", -2, -2, -4, 4, 4, 8, 0, 21, 0);
+                PartDefinition h = head(r, 4, 3, 5, 21, -4);
+                if (look.contains("hood")) part(h, "hood", 0, -4, -3, -1, 8, 6, 1);
+                PartDefinition segment = r.getChild("body");
+                for (int i = 2; i <= 8; i++) {
+                    segment = segment.addOrReplaceChild("body_" + i,
+                            CubeListBuilder.create().texOffs(0, 0).addBox(-1.7F, -1.7F, 0, 3.4F, 3.4F, 4),
+                            PartPose.offset(0, 0, 3.5F));
+                }
+                segment.addOrReplaceChild("tail_tip",
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-0.8F, -0.8F, 0, 1.6F, 1.6F, 4),
+                        PartPose.offset(0, 0, 3));
             }
             default -> {
                 box(r, "body", -2, -2, -6, 4, 4, 10, 0, 22, 0);
@@ -203,7 +244,84 @@ public class WildhavenClient {
                 box(r, "tail", -1, -1, 0, 2, 2, 8, 0, 23, 12);
             }
         }
+        addSpeciesDetails(r, species);
+        if (species.rideable()) addSaddle(r);
         return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    private static void addSpeciesDetails(PartDefinition root, Species species) {
+        String id = species.id();
+        if (id.equals("lion")) {
+            PartDefinition head = root.getChild("head");
+            for (int i = 0; i < 3; i++) {
+                float radius = 4.5F - i * 0.65F;
+                head.addOrReplaceChild("mane_layer_" + i,
+                        CubeListBuilder.create().texOffs(0, 0)
+                                .addBox(-radius, -radius, -2.0F - i * 0.35F, radius * 2, radius * 2, 2),
+                        PartPose.offset(0, 0, 0));
+            }
+        } else if (id.equals("bengal_tiger") || id.equals("siberian_tiger")) {
+            PartDefinition head = root.getChild("head");
+            for (int side : new int[] {-1, 1}) {
+                head.addOrReplaceChild("cheek_ruff_" + side,
+                        CubeListBuilder.create().texOffs(0, 0).addBox(side < 0 ? -4 : 2, -1, -3, 2, 4, 3),
+                        PartPose.ZERO);
+            }
+        } else if (id.equals("brown_bear") || id.equals("black_bear") || id.equals("polar_bear")
+                || id.equals("giant_panda") || id.equals("sun_bear")) {
+            box(root, "shoulder_hump", -4, -7, -4, 8, 4, 8, 0, 12, -2);
+            box(root, "round_muzzle", -2, -2, -3, 4, 3, 3, 0, 10, -8);
+        } else if (id.equals("white_rhino")) {
+            PartDefinition head = root.getChild("head");
+            part(head, "second_horn", 48, -0.5F, -5, -8, 1, 3, 1);
+        } else if (id.equals("hippo")) {
+            box(root, "wide_jaw", -4, -1, -5, 8, 3, 4, 0, 13, -9);
+        } else if (id.equals("moose")) {
+            PartDefinition head = root.getChild("head");
+            for (int side : new int[] {-1, 1}) {
+                head.addOrReplaceChild("palmate_antler_" + side,
+                        CubeListBuilder.create().texOffs(48, 112)
+                                .addBox(side < 0 ? -8 : 3, -10, -4, 5, 6, 1),
+                        PartPose.ZERO);
+            }
+        } else if (id.equals("giraffe")) {
+            PartDefinition neck = root.getChild("neck_lower");
+            neck.yScale = 1.5F;
+            neck.getChild("neck_upper").yScale = 1.35F;
+        } else if (id.equals("peacock")) {
+            for (int i = 0; i < 7; i++) {
+                float spread = (i - 3) * 1.15F;
+                root.addOrReplaceChild("tail_fan_" + i,
+                        CubeListBuilder.create().texOffs(0, 0).addBox(-0.5F, -7, 0, 1, 8, 1),
+                        PartPose.offset(spread, 13, 6));
+            }
+        } else if (id.equals("hammerhead_shark")) {
+            box(root.getChild("head"), "hammer_head", -6, -1, -3, 12, 2, 3, 0, 0, -2);
+        } else if (id.equals("manta_ray")) {
+            box(root, "ray_disc", -8, -1, -6, 16, 2, 12, 0, 19, -1);
+        } else if (id.equals("saltwater_crocodile") || id.equals("american_alligator")
+                || id.equals("gharial") || id.equals("monitor_lizard")) {
+            for (int i = 0; i < 5; i++) {
+                box(root, "scute_" + i, -2.5F, -0.5F, -3, 5, 1, 2, 0, 14, i * 2 - 3);
+            }
+        }
+    }
+
+    private static void addSaddle(PartDefinition root) {
+        PartDefinition saddle = root.addOrReplaceChild("saddle",
+                CubeListBuilder.create().texOffs(64, 0).addBox(-3, -1, -2, 6, 2, 5),
+                PartPose.offset(0, 9.5F, 0));
+        saddle.addOrReplaceChild("saddle_seat",
+                CubeListBuilder.create().texOffs(64, 8).addBox(-2.5F, -1.5F, -1.5F, 5, 1, 4),
+                PartPose.ZERO);
+        for (int side : new int[] {-1, 1}) {
+            saddle.addOrReplaceChild("stirrup_" + side,
+                    CubeListBuilder.create().texOffs(80, 0).addBox(side < 0 ? -4 : 3, 2, -1, 1, 3, 1),
+                    PartPose.ZERO);
+            saddle.addOrReplaceChild("girth_" + side,
+                    CubeListBuilder.create().texOffs(84, 0).addBox(side < 0 ? -3 : 2.5F, 0, 1, 0.5F, 6, 1),
+                    PartPose.ZERO);
+        }
     }
 
     private static void limb(PartDefinition root, String name, float x, float y, float z, float width) {
@@ -222,9 +340,14 @@ public class WildhavenClient {
 
     static class Model extends HierarchicalModel<WildAnimal> {
         private final ModelPart root;
+        private final SpeciesAnatomy.Profile anatomy;
+        private float sitBlend;
+        private float movementBlend;
+        private float flightBlend;
 
-        Model(ModelPart root) {
+        Model(ModelPart root, Species species) {
             this.root = root;
+            this.anatomy = SpeciesAnatomy.forSpecies(species.id());
         }
 
         @Override
@@ -235,52 +358,150 @@ public class WildhavenClient {
         @Override
         public void setupAnim(WildAnimal a, float swing, float amount, float age, float yaw, float pitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
+            if (root.hasChild("saddle")) root.getChild("saddle").visible = a.isSaddled();
+            float sitTarget = a.isSitting() ? 1 : 0;
+            float movementTarget = a.isSitting() ? 0 : Mth.clamp(amount, 0, 1);
+            float flightTarget = a.species().shape().equals("bird") && !a.onGround() ? 1 : 0;
+            sitBlend = Mth.lerp(0.22F, sitBlend, sitTarget);
+            movementBlend = Mth.lerp(0.28F, movementBlend, movementTarget);
+            flightBlend = Mth.lerp(0.2F, flightBlend, flightTarget);
+
+            ModelPart torso = root.getChild("body");
+            torso.xScale = anatomy.bodyWidth();
+            torso.yScale = anatomy.bodyHeight() + Mth.sin(age * 0.08F) * 0.025F;
+            torso.zScale = anatomy.bodyLength();
+            root.y = 4.0F * sitBlend;
             ModelPart head = root.getChild("head");
+            head.xScale = anatomy.headScale();
+            head.yScale = anatomy.headScale();
+            head.zScale = anatomy.headScale();
             head.yRot = yaw * Mth.DEG_TO_RAD;
-            head.xRot = pitch * Mth.DEG_TO_RAD;
-            float step = Mth.cos(swing * 0.66F) * 1.2F * amount;
-            float breathe = Mth.sin(age * 0.08F) * 0.025F;
-            root.getChild("body").yScale = 1 + breathe;
+            float gaitBob = Mth.cos(swing * 0.6662F * 2.0F) * movementBlend;
+            head.xRot = pitch * Mth.DEG_TO_RAD + Mth.sin(age * 0.11F) * 0.025F
+                    - gaitBob * 0.025F + sitBlend * 0.16F;
+
+            for (String name : new String[] {"leg1", "leg2", "leg3", "leg4"}) {
+                if (!root.hasChild(name)) continue;
+                ModelPart upper = root.getChild(name);
+                upper.xScale = anatomy.limbScale();
+                upper.zScale = anatomy.limbScale();
+                upper.getChild("knee").xScale = anatomy.limbScale();
+                upper.getChild("knee").zScale = anatomy.limbScale();
+            }
+            for (String tailName : new String[] {"tail", "tail_1"}) {
+                if (!root.hasChild(tailName)) continue;
+                root.getChild(tailName).xScale = anatomy.tailScale();
+                root.getChild(tailName).zScale = anatomy.tailScale();
+            }
+            if (root.hasChild("chest")) {
+                root.getChild("chest").yScale = 1 + Mth.sin(age * 0.08F) * 0.025F;
+            }
+            float phase = swing * 0.6662F * 2.0F;
             String shape = a.species().shape();
             if (shape.equals("quad")) {
-                for (String name : new String[] {"leg1", "leg4"}) root.getChild(name).xRot = step;
-                for (String name : new String[] {"leg2", "leg3"}) root.getChild(name).xRot = -step;
-                for (String name : new String[] {"leg1", "leg3"}) root.getChild(name).getChild("knee").xRot = Math.max(0, -step) * 0.75F;
-                for (String name : new String[] {"leg2", "leg4"}) root.getChild(name).getChild("knee").xRot = Math.max(0, step) * 0.75F;
-                ModelPart tail = root.getChild("tail");
-                tail.xRot = 0.35F + Mth.sin(age * 0.12F) * 0.12F;
-                tail.getChild("tail_tip").xRot = Mth.sin(age * 0.17F) * 0.18F;
+                torso.xRot = 0.12F * sitBlend + gaitBob * 0.025F;
+                animateQuadrupedLeg("leg1", -0.9F, 1.65F, -0.45F, phase, 0, true);
+                animateQuadrupedLeg("leg2", -0.9F, 1.65F, -0.45F, phase, Mth.PI, true);
+                animateQuadrupedLeg("leg3", 1.15F, -1.7F, 0.5F, phase, Mth.PI, false);
+                animateQuadrupedLeg("leg4", 1.15F, -1.7F, 0.5F, phase, 0, false);
+                animateTail(root.getChild("tail_1"), 0, age, 0.25F);
                 if (root.hasChild("neck_lower")) {
-                    root.getChild("neck_lower").xRot = Mth.sin(age * 0.06F) * 0.04F;
-                    root.getChild("neck_lower").getChild("neck_upper").xRot = -0.12F;
+                    ModelPart neck = root.getChild("neck_lower");
+                    neck.xRot = -0.08F - gaitBob * 0.035F + Mth.sin(age * 0.07F) * 0.018F;
+                    neck.getChild("neck_upper").xRot = 0.14F + gaitBob * 0.02F;
+                }
+                if (root.getChild("head").hasChild("trunk_1")) {
+                    ModelPart trunk1 = root.getChild("head").getChild("trunk_1");
+                    trunk1.xRot = 0.61F + Mth.sin(age * 0.08F) * 0.045F;
+                    ModelPart trunk2 = trunk1.getChild("trunk_2");
+                    trunk2.xRot = 0.44F + Mth.sin(age * 0.08F - 0.65F) * 0.04F;
+                    ModelPart trunk3 = trunk2.getChild("trunk_3");
+                    trunk3.xRot = 0.2F + Mth.sin(age * 0.08F - 1.3F) * 0.035F;
+                    trunk3.getChild("trunk_4").xRot = -0.1F + Mth.sin(age * 0.08F - 1.95F) * 0.03F;
                 }
             } else if (shape.equals("bird")) {
-                root.getChild("leg1").xRot = step;
-                root.getChild("leg2").xRot = -step;
-                float flap = a.onGround() ? 0 : Mth.abs(Mth.sin(age * 0.8F)) * 1.4F;
-                root.getChild("wing_left").zRot = flap;
-                root.getChild("wing_right").zRot = -flap;
-                root.getChild("wing_left").getChild("wing_tip_left").zRot = flap * 0.45F;
-                root.getChild("wing_right").getChild("wing_tip_right").zRot = -flap * 0.45F;
+                animateBirdLeg("leg1", phase, 0);
+                animateBirdLeg("leg2", phase, Mth.PI);
+                torso.xRot = 0.2F * sitBlend;
+                float flap = Mth.sin(age * 0.7F) * 1.1F * flightBlend;
+                animateWing("left", flap, -1);
+                animateWing("right", -flap, 1);
+                animateTail(root.getChild("tail_1"), 0, age, 0.15F);
             } else if (shape.equals("fish")) {
-                float wave = Mth.sin(age * 0.3F) * 0.4F;
-                root.getChild("body_rear").yRot = wave;
-                root.getChild("body_rear").getChild("tail").yRot = wave * 1.4F;
-                root.getChild("pectoral_left").zRot = Mth.sin(age * 0.18F) * 0.12F;
-                root.getChild("pectoral_right").zRot = -Mth.sin(age * 0.18F) * 0.12F;
+                torso.xRot = 0.08F * sitBlend;
+                float wave = Mth.sin(age * 0.22F) * 0.2F + Mth.clamp(yaw * Mth.DEG_TO_RAD, -0.5F, 0.5F) * 0.12F;
+                root.getChild("tail_1").yRot = wave;
+                root.getChild("tail_1").getChild("tail_2").yRot = Mth.sin(age * 0.22F - 0.65F) * 0.24F;
+                ModelPart tail3 = root.getChild("tail_1").getChild("tail_2").getChild("tail_3");
+                tail3.yRot = Mth.sin(age * 0.22F - 1.3F) * 0.28F;
+                tail3.getChild("tail_fluke").yRot = Mth.sin(age * 0.22F - 1.95F) * 0.32F;
+                root.getChild("pectoral_left").zRot = 0.12F + Mth.sin(age * 0.18F) * 0.08F;
+                root.getChild("pectoral_right").zRot = -0.12F - Mth.sin(age * 0.18F) * 0.08F;
             } else if (shape.equals("reptile")) {
-                root.getChild("leg1").xRot = step;
-                root.getChild("leg4").xRot = step;
-                root.getChild("leg2").xRot = -step;
-                root.getChild("leg3").xRot = -step;
-                float wave = Mth.sin(age * 0.16F) * 0.16F;
-                root.getChild("tail").yRot = wave;
-                root.getChild("tail").getChild("tail_mid").yRot = wave * 1.25F;
-                root.getChild("tail").getChild("tail_mid").getChild("tail_tip").yRot = wave * 1.5F;
+                torso.y += sitBlend * 2.0F;
+                animateQuadrupedLeg("leg1", 0.2F, 0.4F, 0.1F, phase, 0, true);
+                animateQuadrupedLeg("leg2", 0.2F, 0.4F, 0.1F, phase, Mth.PI, true);
+                animateQuadrupedLeg("leg3", 0.2F, 0.4F, 0.1F, phase, Mth.PI, false);
+                animateQuadrupedLeg("leg4", 0.2F, 0.4F, 0.1F, phase, 0, false);
+                animateTail(root.getChild("tail_1"), 0, age, 0.12F);
+                animateTailWave(root.getChild("tail_1"), 0, age);
+            } else if (shape.equals("snake")) {
+                ModelPart segment = root.getChild("body");
+                segment.yRot = Mth.sin(age * 0.18F) * 0.035F;
+                for (int i = 2; i <= 8; i++) {
+                    segment = segment.getChild("body_" + i);
+                    segment.yRot = Mth.sin(age * 0.18F - i * 0.55F) * 0.065F;
+                }
+                segment.getChild("tail_tip").yRot = Mth.sin(age * 0.18F - 5.2F) * 0.08F;
             } else {
                 root.getChild("mid").yRot = Mth.sin(age * 0.2F) * 0.3F;
-                root.getChild("tail").yRot = -Mth.sin(age * 0.2F) * 0.4F;
+                animateTail(root.getChild("tail"), 0, age, 0.2F);
             }
+        }
+
+        private void animateQuadrupedLeg(String name, float restUpper, float restKnee,
+                                         float restFoot, float phase, float phaseOffset, boolean foreleg) {
+            ModelPart upper = root.getChild(name);
+            float legPhase = phase + phaseOffset;
+            float swing = Mth.cos(legPhase) * 1.05F * movementBlend;
+            float lift = Math.max(0.0F, Mth.sin(legPhase - 0.5F)) * movementBlend;
+            upper.xRot = Mth.lerp(sitBlend, swing, restUpper);
+            ModelPart knee = upper.getChild("knee");
+            knee.xRot = Mth.lerp(sitBlend, lift * (foreleg ? 0.85F : 0.65F), restKnee);
+            knee.getChild("foot").xRot = Mth.lerp(sitBlend, -swing * 0.35F - lift * 0.2F, restFoot);
+        }
+
+        private void animateBirdLeg(String name, float phase, float phaseOffset) {
+            ModelPart upper = root.getChild(name);
+            float legPhase = phase + phaseOffset;
+            float stride = Mth.cos(legPhase) * movementBlend;
+            float lift = Math.max(0, Mth.sin(legPhase - 0.5F)) * movementBlend;
+            upper.xRot = Mth.lerp(sitBlend, stride * 0.4F, 1.4F);
+            upper.getChild("knee").xRot = Mth.lerp(sitBlend, lift, -1.4F);
+            upper.getChild("knee").getChild("foot").xRot = -upper.xRot * 0.35F;
+        }
+
+        private void animateWing(String side, float flap, int sign) {
+            ModelPart inner = root.getChild("wing_" + side);
+            ModelPart outer = inner.getChild("wing_outer_" + side);
+            ModelPart feathers = outer.getChild("wing_feathers_" + side);
+            inner.zRot = Mth.lerp(flightBlend, sign * 0.08F, flap);
+            inner.xRot = Mth.lerp(flightBlend, -0.06F, Mth.sin(flap) * 0.22F);
+            outer.zRot = Mth.lerp(flightBlend, sign * 0.04F, flap * 0.72F);
+            feathers.zRot = Mth.lerp(flightBlend, 0, flap * 0.48F);
+        }
+
+        private void animateTail(ModelPart segment, int index, float age, float restAngle) {
+            segment.xRot = restAngle + Mth.sin(age * 0.13F - index * 0.65F) * (0.08F + index * 0.018F);
+            segment.yRot = Mth.sin(age * 0.11F - index * 0.65F) * (0.035F + index * 0.018F);
+            String next = "tail_" + (index + 2);
+            if (segment.hasChild(next)) animateTail(segment.getChild(next), index + 1, age, restAngle * 0.75F);
+        }
+
+        private void animateTailWave(ModelPart segment, int index, float age) {
+            segment.yRot = Mth.sin(age * 0.16F - index * 0.65F) * (0.12F + index * 0.035F);
+            String next = "tail_" + (index + 2);
+            if (segment.hasChild(next)) animateTailWave(segment.getChild(next), index + 1, age);
         }
     }
 }
