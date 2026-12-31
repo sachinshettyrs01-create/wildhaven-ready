@@ -1,6 +1,7 @@
 package com.wildhaven;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Set;
 import com.wildhaven.client.model.species.SpeciesModelFactory;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -547,13 +548,30 @@ public class WildhavenClient {
                 torso.yScale = anatomy.bodyHeight() * geometry.height()
                         + Mth.sin(age * 0.08F) * anatomy.idleSway();
                 torso.zScale = anatomy.bodyLength() * geometry.length();
+                if (a.isBaby()) {
+                    torso.xScale *= 0.62F;
+                    torso.yScale *= 0.62F;
+                    torso.zScale *= 0.62F;
+                }
             }
-            root.y = 4.0F * sitBlend;
+            String speciesId = a.species().id();
+            boolean camelStyle = Set.of(
+                    "african_elephant", "white_rhino", "hippo", "giraffe", "dromedary_camel",
+                    "bactrian_camel", "american_bison", "cape_buffalo", "muskox", "yak",
+                    "moose", "white_tailed_deer", "red_deer", "reindeer", "eland",
+                    "kudu", "oryx", "springbok", "thomson_gazelle", "impala",
+                    "wild_donkey", "zebra").contains(speciesId);
+            root.y = Mth.lerp(sitBlend, 0, camelStyle ? -7.0F : 4.0F);
             ModelPart head = safeChild(root, "head");
             if (head != null) {
                 head.xScale = anatomy.headScale();
                 head.yScale = anatomy.headScale();
                 head.zScale = anatomy.headScale();
+                if (a.isBaby()) {
+                    head.xScale *= 1.28F;
+                    head.yScale *= 1.28F;
+                    head.zScale *= 1.28F;
+                }
                 head.yRot = yaw * Mth.DEG_TO_RAD;
             }
             float phase = swing * anatomy.strideFrequency() * 2.0F;
@@ -589,6 +607,22 @@ public class WildhavenClient {
             if (chest != null) {
                 chest.yScale = 1 + Mth.sin(age * 0.08F) * anatomy.idleSway();
             }
+            if (a.isBaby()) {
+                for (String hidden : new String[] {"mane", "mane_chest", "tuskl", "tuskr",
+                        "antlerl", "antlerr", "hornl", "hornr", "nosehorn"}) {
+                    ModelPart part = safeChild(root, hidden);
+                    if (part != null) part.visible = false;
+                }
+                ModelPart babyHead = safeChild(root, "head");
+                if (babyHead != null) {
+                    for (String hidden : new String[] {"mane", "mane_layer_0", "mane_layer_1",
+                            "mane_layer_2", "tuskl", "tuskr", "antlerl", "antlerr",
+                            "hornl", "hornr", "nosehorn"}) {
+                        ModelPart part = safeChild(babyHead, hidden);
+                        if (part != null) part.visible = false;
+                    }
+                }
+            }
             ModelPart tail = safeChild(root, "tail_1");
             String shape = a.species().shape();
             if (shape.equals("quad")) {
@@ -597,6 +631,35 @@ public class WildhavenClient {
                 animateQuadrupedLeg("leg2", -0.9F, 1.65F, -0.45F, phase, Mth.PI, true);
                 animateQuadrupedLeg("leg3", 1.15F, -1.7F, 0.5F, phase, Mth.PI, false);
                 animateQuadrupedLeg("leg4", 1.15F, -1.7F, 0.5F, phase, 0, false);
+                if (sitBlend > 0 && camelStyle) {
+                    for (String legName : new String[] {"leg1", "leg2", "leg3", "leg4"}) {
+                        ModelPart upper = safeChild(root, legName);
+                        if (upper == null) continue;
+                        upper.xRot = Mth.lerp(sitBlend, upper.xRot, legName.endsWith("1")
+                                || legName.endsWith("2") ? 1.48F : -1.48F);
+                        ModelPart knee = safeChild(upper, "knee");
+                        if (knee != null) {
+                            knee.xRot = Mth.lerp(sitBlend, knee.xRot,
+                                    legName.endsWith("1") || legName.endsWith("2") ? -2.65F : 2.65F);
+                            ModelPart hock = safeChild(knee, "hock");
+                            if (hock != null) hock.xRot = Mth.lerp(sitBlend, hock.xRot, 1.35F);
+                        }
+                    }
+                    if (torso != null) torso.yScale = Mth.lerp(sitBlend, torso.yScale, anatomy.bodyHeight() * 0.72F);
+                    if (head != null) head.xRot = Mth.lerp(sitBlend, head.xRot, 0.32F);
+                }
+                if (a.isBaby() && a.isPassenger()) {
+                    for (String legName : new String[] {"leg1", "leg2", "leg3", "leg4"}) {
+                        ModelPart leg = safeChild(root, legName);
+                        if (leg == null) continue;
+                        leg.xRot = Mth.lerp(0.65F, leg.xRot,
+                                legName.endsWith("1") || legName.endsWith("3") ? -0.95F : 0.95F);
+                        ModelPart knee = safeChild(leg, "knee");
+                        if (knee != null) knee.xRot = Mth.lerp(0.65F, knee.xRot, -1.3F);
+                        ModelPart hock = safeChild(knee, "hock");
+                        if (hock != null) hock.xRot = Mth.lerp(0.65F, hock.xRot, 1.1F);
+                    }
+                }
                 if (tail != null) animateTail(tail, 0, age, 0.18F);
                 ModelPart neck = safeChild(root, "neck_lower");
                 if (neck != null) {

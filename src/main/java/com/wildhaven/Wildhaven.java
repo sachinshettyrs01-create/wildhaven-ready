@@ -8,6 +8,9 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -22,10 +25,17 @@ public class Wildhaven {
     public static final String ID = "wildhaven";
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+    static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     static final DeferredHolder<Item, Item> FIELD_GUIDE = ITEMS.register("field_guide",
             () -> new Item(new Item.Properties().stacksTo(1)));
     static final Map<Species, DeferredHolder<EntityType<?>, EntityType<WildAnimal>>> ANIMALS = new LinkedHashMap<>();
+    static final DeferredHolder<Block, WildhavenEggBlock> WILDHAVEN_EGG =
+            BLOCKS.register("wildhaven_egg", () -> new WildhavenEggBlock(
+                    Block.Properties.ofFullCopy(Blocks.TURTLE_EGG)));
+    static final DeferredHolder<Item, BlockItem> WILDHAVEN_EGG_ITEM =
+            ITEMS.register("wildhaven_egg", () -> new BlockItem(WILDHAVEN_EGG.get(),
+                    new Item.Properties()));
 
     static {
         for (Species s : Species.ALL) {
@@ -45,6 +55,7 @@ public class Wildhaven {
     }
 
     public Wildhaven(IEventBus bus) {
+        BLOCKS.register(bus);
         ENTITIES.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);
@@ -53,10 +64,25 @@ public class Wildhaven {
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
-        ANIMALS.forEach((s, type) -> event.put(type.get(), Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 6 + 14 * s.size())
-                .add(Attributes.MOVEMENT_SPEED, s.aquatic() ? 0.9 : 0.25)
-                .build()));
+        ANIMALS.forEach((s, type) -> {
+            float health = Math.round(s.size() < 0.35F ? 4
+                    : s.size() < 0.7F ? 8
+                    : s.size() < 1.2F ? 20
+                    : s.size() < 1.8F ? 45
+                    : s.size() < 2.2F ? 90
+                    : 160);
+            double attack = s.size() < 0.35F ? 1.0
+                    : s.size() < 0.7F ? 2.0
+                    : s.size() < 1.2F ? 4.0
+                    : s.size() < 1.8F ? 7.0
+                    : s.size() < 2.2F ? 12.0
+                    : 20.0;
+            event.put(type.get(), Mob.createMobAttributes()
+                    .add(Attributes.MAX_HEALTH, health)
+                    .add(Attributes.ATTACK_DAMAGE, attack)
+                    .add(Attributes.MOVEMENT_SPEED, s.aquatic() ? 0.9 : 0.25)
+                    .build());
+        });
     }
 
     private void placements(RegisterSpawnPlacementsEvent event) {

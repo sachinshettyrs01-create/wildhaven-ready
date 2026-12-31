@@ -14,13 +14,25 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import java.util.Set;
+import java.util.EnumSet;
 
 public class WildAnimal extends Animal implements PlayerRideableJumping {
+    public enum BabyCarryType {
+        NONE,
+        POUCH,
+        CLING_BACK,
+        FOLLOW_MOM,
+        SWIM_RIDE
+    }
+
     private static final EntityDataAccessor<Boolean> DATA_SITTING =
             SynchedEntityData.defineId(WildAnimal.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_SADDLED =
@@ -56,6 +68,47 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
         return entityData.get(DATA_SADDLED);
     }
 
+    public boolean isTame() {
+        return owner != null;
+    }
+
+    public boolean isOwnedBy(Player ownerPlayer) {
+        return owner != null && owner.equals(ownerPlayer.getUUID());
+    }
+
+    public boolean isOrderedToSit() {
+        return stay;
+    }
+
+    public void setOrderedToSit(boolean orderedToSit) {
+        stay = orderedToSit;
+        if (orderedToSit) setSitting(true);
+    }
+
+    public boolean isInSittingPose() {
+        return isSitting();
+    }
+
+    public void setInSittingPose(boolean sitting) {
+        setSitting(sitting);
+    }
+
+    public void tame(Player tamer) {
+        owner = tamer.getUUID();
+    }
+
+    public BabyCarryType babyCarryType() {
+        String id = species().id();
+        if (Set.of("red_kangaroo", "wallaby", "koala", "wombat", "opossum",
+                "tasmanian_devil").contains(id)) return BabyCarryType.POUCH;
+        if (Set.of("chimpanzee", "gorilla", "orangutan", "mandrill", "howler_monkey",
+                "spider_monkey", "lemur", "sloth", "binturong").contains(id)) return BabyCarryType.CLING_BACK;
+        if (Set.of("mute_swan", "mallard_duck", "emperor_penguin", "king_penguin",
+                "adelie_penguin", "otter", "hippo", "saltwater_crocodile",
+                "american_alligator").contains(id)) return BabyCarryType.SWIM_RIDE;
+        return BabyCarryType.FOLLOW_MOM;
+    }
+
     public void setSaddled(boolean saddled) {
         entityData.set(DATA_SADDLED, saddled);
     }
@@ -70,6 +123,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(1, new BabyCarryAndFollowGoal(this));
         goalSelector.addGoal(2, new Goal() {
             { setFlags(java.util.EnumSet.of(Goal.Flag.MOVE)); }
             @Override public boolean canUse() { return stay || isSitting(); }
@@ -149,6 +203,26 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scaleFactor) {
+        if (passenger instanceof LivingEntity living && living.isBaby()) {
+            BabyCarryType carry = babyCarryType();
+            if (carry == BabyCarryType.POUCH) {
+                float yRotRad = yBodyRot * Mth.DEG_TO_RAD;
+                double forward = 0.38D * scaleFactor;
+                return new Vec3(-Math.sin(yRotRad) * forward,
+                        dimensions.height() * 0.36D * scaleFactor,
+                        Math.cos(yRotRad) * forward);
+            }
+            if (carry == BabyCarryType.CLING_BACK || carry == BabyCarryType.SWIM_RIDE) {
+                float yRotRad = yBodyRot * Mth.DEG_TO_RAD;
+                double back = (carry == BabyCarryType.CLING_BACK ? -0.18D : -0.12D) * scaleFactor;
+                return new Vec3(-Math.sin(yRotRad) * back,
+                        dimensions.height() * (carry == BabyCarryType.CLING_BACK ? 0.72D : 0.58D) * scaleFactor,
+                        Math.cos(yRotRad) * back);
+            }
+            if (carry == BabyCarryType.FOLLOW_MOM) {
+                return new Vec3(0, dimensions.height() * 0.18D * scaleFactor, -0.55D * scaleFactor);
+            }
+        }
         return new Vec3(0.0, species().riderSeatHeight() * scaleFactor, 0.0);
     }
 
@@ -211,6 +285,61 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
     public net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (!isBaby() && owner == null && isFood(stack)) {
+            if (!level().isClientSide) {
+                Taming.Rule rule = Taming.of(species().id());
+                if (rule.sneak() && !player.isShiftKeyDown()) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "Too shy! Crouch while feeding"), true);
+                    return net.minecraft.world.InteractionResult.SUCCESS;
+                }
+                usePlayerItem(player, hand, stack);
+                boolean tamed = random.nextInt(rule.chance()) == 0;
+                if (tamed) {
+                    tame(player);
+                    setOrderedToSit(true);
+                    setInSittingPose(true);
+                    navigation.stop();
+                    level().broadcastEntityEvent(this, (byte) 7);
+                } else {
+                    level().broadcastEntityEvent(this, (byte) 6);
+                }
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        tamed ? "Tamed!" : "Not tamed yet, keep feeding"), true);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (isTame() && isOwnedBy(player) && isRideable() && stack.is(Items.SADDLE)) {
+            if (!isSaddled()) {
+                if (!level().isClientSide) {
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    setSaddled(true);
+                    playSound(SoundEvents.PIG_SADDLE, 0.8F, 1.0F);
+                }
+                return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+            }
+        }
+        if (isTame() && isOwnedBy(player) && isSaddled() && !isVehicle()
+                && !player.isShiftKeyDown() && !isFood(stack)) {
+            if (!level().isClientSide) {
+                setOrderedToSit(false);
+                setInSittingPose(false);
+                player.startRiding(this);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (isTame() && isOwnedBy(player) && hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                && !stack.is(Items.SADDLE) && !isFood(stack) && !isVehicle()) {
+            if (!level().isClientSide) {
+                boolean nextSit = !isOrderedToSit();
+                setOrderedToSit(nextSit);
+                setInSittingPose(nextSit);
+                navigation.stop();
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        nextSit ? "Lying down / sitting" : "Following you"), true);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!isBaby()) {
             if (owner != null && owner.equals(player.getUUID()) && isRideable()
                     && stack.is(Items.SADDLE)) {
@@ -276,6 +405,71 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
         stay = tag.getBoolean("Stay");
         setSitting(tag.getBoolean("Sitting"));
         setSaddled(tag.getBoolean("Saddled"));
+    }
+
+    private static final class BabyCarryAndFollowGoal extends Goal {
+        private final WildAnimal baby;
+        private WildAnimal mother;
+        private int rescanTicks;
+
+        private BabyCarryAndFollowGoal(WildAnimal baby) {
+            this.baby = baby;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return baby.isBaby();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return baby.isBaby();
+        }
+
+        @Override
+        public void tick() {
+            if (--rescanTicks <= 0) {
+                mother = baby.level().getEntitiesOfClass(WildAnimal.class,
+                        baby.getBoundingBox().inflate(12),
+                        candidate -> candidate != baby
+                                && candidate.getType() == baby.getType()
+                                && !candidate.isBaby()).stream()
+                        .min(java.util.Comparator.comparingDouble(baby::distanceToSqr))
+                        .orElse(null);
+                rescanTicks = 20;
+            }
+            if (mother == null || !mother.isAlive()) return;
+            BabyCarryType carry = baby.babyCarryType();
+
+            if (carry == BabyCarryType.POUCH || carry == BabyCarryType.CLING_BACK
+                    || carry == BabyCarryType.SWIM_RIDE) {
+                boolean motherResting = mother.isSitting();
+                boolean motherMovingFast = mother.getDeltaMovement().lengthSqr() > 0.055D;
+                boolean dangerNear = !baby.level().getEntitiesOfClass(LivingEntity.class,
+                        baby.getBoundingBox().inflate(carry == BabyCarryType.POUCH ? 8 : 5),
+                        entity -> entity != mother && entity != baby
+                                && (entity instanceof net.minecraft.world.entity.monster.Monster
+                                || entity instanceof Player)).isEmpty();
+                boolean shouldRide = !motherResting && (carry == BabyCarryType.POUCH
+                        ? motherMovingFast || dangerNear
+                        : motherMovingFast || !dangerNear);
+                if (shouldRide) {
+                    if (!baby.isPassenger() && baby.distanceTo(mother) < 5) baby.startRiding(mother);
+                } else if (baby.isPassenger() == (motherResting || dangerNear)) {
+                    baby.stopRiding();
+                }
+                if (baby.isPassenger()) {
+                    baby.getNavigation().stop();
+                    return;
+                }
+            }
+
+            double distance = baby.distanceToSqr(mother);
+            if (distance > 16) baby.getNavigation().moveTo(mother, mother.getSpeed() + 0.35);
+            else if (distance < 4) baby.getNavigation().stop();
+            baby.getLookControl().setLookAt(mother, 30, 30);
+        }
     }
 
     @Override
