@@ -429,6 +429,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
 
         @Override
         public void tick() {
+            if (((baby.tickCount + baby.getId()) % 15) != 0) return;
             if (--rescanTicks <= 0) {
                 mother = baby.level().getEntitiesOfClass(WildAnimal.class,
                         baby.getBoundingBox().inflate(12),

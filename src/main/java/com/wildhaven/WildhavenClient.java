@@ -1,6 +1,7 @@
 package com.wildhaven;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wildhaven.client.WildhavenPerformance;
 import java.util.Set;
 import com.wildhaven.client.model.species.SpeciesModelFactory;
 import net.minecraft.client.model.HierarchicalModel;
@@ -533,6 +534,7 @@ public class WildhavenClient {
         @Override
         public void setupAnim(WildAnimal a, float swing, float amount, float age, float yaw, float pitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
+            boolean highDetail = WildhavenPerformance.isHighDetailRange(a);
             ModelPart saddle = safeChild(root, "saddle");
             if (saddle != null) saddle.visible = a.isSaddled();
             float sitTarget = a.isSitting() ? 1 : 0;
@@ -546,7 +548,7 @@ public class WildhavenClient {
             if (torso != null) {
                 torso.xScale = anatomy.bodyWidth() * geometry.width();
                 torso.yScale = anatomy.bodyHeight() * geometry.height()
-                        + Mth.sin(age * 0.08F) * anatomy.idleSway();
+                        + (highDetail ? Mth.sin(age * 0.08F) * anatomy.idleSway() : 0);
                 torso.zScale = anatomy.bodyLength() * geometry.length();
                 if (a.isBaby()) {
                     torso.xScale *= 0.62F;
@@ -605,7 +607,7 @@ public class WildhavenClient {
             }
             ModelPart chest = safeChild(root, "chest");
             if (chest != null) {
-                chest.yScale = 1 + Mth.sin(age * 0.08F) * anatomy.idleSway();
+                chest.yScale = 1 + (highDetail ? Mth.sin(age * 0.08F) * anatomy.idleSway() : 0);
             }
             if (a.isBaby()) {
                 for (String hidden : new String[] {"mane", "mane_chest", "tuskl", "tuskr",
@@ -660,7 +662,10 @@ public class WildhavenClient {
                         if (hock != null) hock.xRot = Mth.lerp(0.65F, hock.xRot, 1.1F);
                     }
                 }
-                if (tail != null) animateTail(tail, 0, age, 0.18F);
+                if (tail != null) {
+                    if (highDetail) animateTail(tail, 0, age, 0.18F);
+                    else setRotation(tail, 0.18F, 0, 0);
+                }
                 ModelPart neck = safeChild(root, "neck_lower");
                 if (neck != null) {
                     neck.xRot = -0.08F - gaitBob * 0.035F + Mth.sin(age * 0.07F) * anatomy.idleSway();
@@ -668,7 +673,7 @@ public class WildhavenClient {
                     if (upperNeck != null) upperNeck.xRot = 0.14F + gaitBob * 0.02F;
                 }
                 ModelPart trunk1 = safeChild(head, "trunk_1");
-                if (trunk1 != null) {
+                if (trunk1 != null && highDetail) {
                     trunk1.xRot = Mth.lerp(0.55F, trunk1.xRot,
                             -0.48F + Mth.sin(age * anatomy.tailSpeed()) * 0.045F);
                     ModelPart trunk2 = safeChild(trunk1, "trunk_2");
@@ -697,18 +702,21 @@ public class WildhavenClient {
                 float flap = Mth.sin(age * anatomy.strideFrequency()) * 1.1F * flightBlend;
                 animateWing("left", flap, -1);
                 animateWing("right", -flap, 1);
-                if (tail != null) animateTail(tail, 0, age, 0.15F);
+                if (tail != null) {
+                    if (highDetail) animateTail(tail, 0, age, 0.15F);
+                    else setRotation(tail, 0.15F, 0, 0);
+                }
             } else if (shape.equals("fish")) {
                 if (torso != null) torso.xRot = 0.08F * sitBlend;
                 float wave = Mth.sin(age * 0.22F) * 0.2F + Mth.clamp(yaw * Mth.DEG_TO_RAD, -0.5F, 0.5F) * 0.12F;
                 ModelPart tail2 = safeChild(tail, "tail_2");
                 ModelPart tail3 = safeChild(tail2, "tail_3");
-                if (tail != null) tail.yRot = Mth.lerp(0.5F, tail.yRot, wave);
-                if (tail2 != null) tail2.yRot = Mth.sin(age * 0.22F - 0.65F) * 0.24F;
+                if (tail != null) tail.yRot = Mth.lerp(0.5F, tail.yRot, highDetail ? wave : 0);
+                if (tail2 != null) tail2.yRot = highDetail ? Mth.sin(age * 0.22F - 0.65F) * 0.24F : 0;
                 if (tail3 != null) {
-                    tail3.yRot = Mth.sin(age * 0.22F - 1.3F) * 0.28F;
+                    tail3.yRot = highDetail ? Mth.sin(age * 0.22F - 1.3F) * 0.28F : 0;
                     ModelPart fluke = safeChild(tail3, "tail_fluke");
-                    if (fluke != null) fluke.yRot = Mth.sin(age * 0.22F - 1.95F) * 0.32F;
+                    if (fluke != null) fluke.yRot = highDetail ? Mth.sin(age * 0.22F - 1.95F) * 0.32F : 0;
                 }
                 ModelPart pectoralLeft = safeChild(root, "pectoral_left");
                 ModelPart pectoralRight = safeChild(root, "pectoral_right");
@@ -727,16 +735,20 @@ public class WildhavenClient {
                 animateQuadrupedLeg("leg3", 0.2F, 0.4F, 0.1F, phase, Mth.PI, false);
                 animateQuadrupedLeg("leg4", 0.2F, 0.4F, 0.1F, phase, 0, false);
                 if (tail != null) {
-                    animateTail(tail, 0, age, 0.12F);
-                    animateTailWave(tail, 0, age);
+                    if (highDetail) {
+                        animateTail(tail, 0, age, 0.12F);
+                        animateTailWave(tail, 0, age);
+                    } else {
+                        setRotation(tail, 0.12F, 0, 0);
+                    }
                 }
             } else if (shape.equals("snake")) {
                 ModelPart segment = torso;
-                if (segment != null) segment.yRot = Mth.sin(age * 0.18F) * 0.035F;
+                if (segment != null) segment.yRot = highDetail ? Mth.sin(age * 0.18F) * 0.035F : 0;
                 for (int i = 2; i <= 6 && segment != null; i++) {
                     segment = safeChild(segment, "body_" + i);
                     if (segment == null) break;
-                    segment.yRot = Mth.sin(age * 0.18F - i * 0.55F) * 0.065F;
+                    segment.yRot = highDetail ? Mth.sin(age * 0.18F - i * 0.55F) * 0.065F : 0;
                 }
                 ModelPart tip = safeChild(segment, "tail_tip");
                 if (tip != null) tip.yRot = Mth.sin(age * 0.18F - 5.2F) * 0.08F;
