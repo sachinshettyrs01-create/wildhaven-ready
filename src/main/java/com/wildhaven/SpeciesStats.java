@@ -28,16 +28,15 @@ public class SpeciesStats {
         if (id.equals("blue_whale")) return 100;
         if (id.equals("humpback_whale") || id.equals("sperm_whale")) return 85;
         if (id.equals("orca") || id.equals("whale_shark")) return 75;
-        if (id.equals("african_savanna_elephant") || id.equals("woolly_mammoth")
-                || id.equals("straight_tusked_elephant")) return 70;
-        if (id.endsWith("_elephant") || id.equals("stegodon")) return 62;
+        if (id.equals("african_elephant")) return 70;
+        if (id.endsWith("_elephant") || id.equals("woolly_mammoth")
+                || id.equals("straight_tusked_elephant") || id.equals("stegodon")) return 62;
         if (id.endsWith("_rhino")) return 58;
         if (id.equals("hippo")) return 55;
         if (id.equals("giraffe")) return 48;
-        if (id.equals("polar_bear") || id.equals("grizzly_bear")
-                || id.equals("southern_elephant_seal") || id.equals("walrus")) return 44;
+        if (id.equals("polar_bear") || id.equals("brown_bear") || id.equals("walrus")) return 44;
         if (id.equals("saltwater_crocodile") || id.equals("american_bison")
-                || id.equals("cape_buffalo") || id.equals("african_buffalo") || id.equals("gaur")) return 40;
+                || id.equals("cape_buffalo")) return 40;
         if (id.endsWith("_bear") || id.equals("gorilla") || id.equals("moose")
                 || id.equals("yak") || id.equals("muskox") || id.equals("american_alligator")
                 || id.equals("gharial")) return 35;
@@ -45,9 +44,8 @@ public class SpeciesStats {
                 || id.equals("great_white_shark") || id.equals("tiger_shark")) return 30;
         if (id.equals("lioness") || id.equals("jaguar") || id.equals("komodo_dragon")
                 || id.equals("elk") || id.equals("anaconda")) return 25;
-        if (id.equals("leopard") || id.equals("snow_leopard") || id.equals("cougar")
-                || id.equals("cheetah") || id.equals("hammerhead_shark")
-                || id.equals("pygmy_hippo") || id.equals("giant_panda")) return 22;
+        if (id.equals("leopard") || id.equals("snow_leopard") || id.equals("cheetah")
+                || id.equals("hammerhead_shark") || id.equals("giant_panda")) return 22;
         if (id.contains("horse") || id.contains("zebra") || id.contains("camel")
                 || id.equals("reindeer") || id.equals("red_deer") || id.equals("ostrich")
                 || id.equals("cassowary")) return 20;
@@ -83,7 +81,8 @@ public class SpeciesStats {
         if (id.endsWith("_rhino") || id.contains("croc") || id.contains("alligator")
                 || id.contains("turtle") || id.equals("armadillo") || id.equals("pangolin")) return 8.0D;
         if (id.endsWith("_elephant") || id.equals("woolly_mammoth")
-                || id.equals("hippo") || id.equals("american_bison")) return 5.0D;
+                || id.equals("hippo") || id.equals("american_bison") || id.equals("cape_buffalo")
+                || id.endsWith("_bear") || id.equals("muskox") || id.equals("yak")) return 5.0D;
         return 0.0D;
     }
 
@@ -101,16 +100,18 @@ public class SpeciesStats {
     }
 
     public static String getSocialType(String id) {
-        if (Set.of("lion", "lioness", "grey_wolf", "arctic_wolf", "timber_wolf",
-                "dire_wolf", "african_wild_dog", "dhole", "orca").contains(id)) return "Pack / Pride";
+        if (Set.of("lion", "grey_wolf", "arctic_wolf", "african_wild_dog",
+                "orca", "spotted_hyena", "dingo", "coyote").contains(id)) return "Pack / Pride";
         if (id.contains("fox") || Set.of("gibbon", "swan", "bald_eagle", "beaver",
                 "porcupine", "hornbill").contains(id)) return "Mated Pair";
-        if (id.endsWith("_elephant") || id.equals("woolly_mammoth") || id.equals("giraffe")
+        if (id.endsWith("_elephant") || id.equals("giraffe")
                 || id.contains("zebra") || id.contains("horse") || id.contains("deer")
                 || id.equals("elk") || id.equals("reindeer") || id.equals("american_bison")
-                || id.equals("cape_buffalo") || id.equals("flamingo") || id.equals("penguin")
+                || id.equals("cape_buffalo") || id.equals("flamingo") || id.contains("penguin")
                 || id.contains("dolphin") || id.equals("chimpanzee") || id.equals("gorilla")
-                || id.equals("red_kangaroo")) return "Herd / Troop / Flock";
+                || id.equals("red_kangaroo") || id.equals("wildebeest") || id.equals("impala")
+                || id.equals("springbok") || id.equals("moose") || id.equals("bighorn_sheep")
+                || id.equals("mountain_goat")) return "Herd / Troop / Flock";
         return "Solitary";
     }
 
