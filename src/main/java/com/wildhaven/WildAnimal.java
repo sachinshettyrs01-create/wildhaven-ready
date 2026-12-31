@@ -37,6 +37,8 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
             SynchedEntityData.defineId(WildAnimal.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_SADDLED =
             SynchedEntityData.defineId(WildAnimal.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ARMOR =
+            SynchedEntityData.defineId(WildAnimal.class, EntityDataSerializers.INT);
 
     private java.util.UUID owner;
     private boolean stay;
@@ -53,6 +55,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
         super.defineSynchedData(builder);
         builder.define(DATA_SITTING, false);
         builder.define(DATA_SADDLED, false);
+        builder.define(DATA_ARMOR, 0);
     }
 
     public boolean isSitting() {
@@ -111,6 +114,27 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
 
     public void setSaddled(boolean saddled) {
         entityData.set(DATA_SADDLED, saddled);
+    }
+
+    public int armorTier() {
+        return entityData.get(DATA_ARMOR);
+    }
+
+    private void setArmorTier(int tier) {
+        entityData.set(DATA_ARMOR, tier);
+    }
+
+    private int armorTier(ItemStack stack) {
+        if (stack.is(Wildhaven.WAR_ARMOUR.get()) || stack.is(Wildhaven.DIAMOND_BEAST_ARMOR.get())) return 4;
+        if (stack.is(Wildhaven.GOLD_BEAST_ARMOR.get())) return 3;
+        if (stack.is(Wildhaven.IRON_BEAST_ARMOR.get())) return 2;
+        if (stack.is(Wildhaven.LEATHER_BEAST_ARMOR.get())) return 1;
+        return 0;
+    }
+
+    @Override
+    public int getArmorValue() {
+        return super.getArmorValue() + armorTier() * 4;
     }
 
     public boolean isRideable() {
@@ -309,6 +333,16 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
         }
+        int offeredArmor = armorTier(stack);
+        if (isTame() && isOwnedBy(player) && (isRideable() || species().carnivore())
+                && offeredArmor > 0) {
+            if (!level().isClientSide) {
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                setArmorTier(Math.max(armorTier(), offeredArmor));
+                playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.8F, 1.0F);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (isTame() && isOwnedBy(player) && isRideable() && stack.is(Items.SADDLE)) {
             if (!isSaddled()) {
                 if (!level().isClientSide) {
@@ -329,7 +363,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
             return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (isTame() && isOwnedBy(player) && hand == net.minecraft.world.InteractionHand.MAIN_HAND
-                && !stack.is(Items.SADDLE) && !isFood(stack) && !isVehicle()) {
+                && !stack.is(Items.SADDLE) && offeredArmor == 0 && !isFood(stack) && !isVehicle()) {
             if (!level().isClientSide) {
                 boolean nextSit = !isOrderedToSit();
                 setOrderedToSit(nextSit);
@@ -339,52 +373,6 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
                         nextSit ? "Lying down / sitting" : "Following you"), true);
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
-        }
-        if (!isBaby()) {
-            if (owner != null && owner.equals(player.getUUID()) && isRideable()
-                    && stack.is(Items.SADDLE)) {
-                if (!level().isClientSide && !isSaddled()) {
-                    if (!player.getAbilities().instabuild) stack.shrink(1);
-                    setSaddled(true);
-                    playSound(SoundEvents.PIG_SADDLE, 0.8F, 1.0F);
-                }
-                return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
-            }
-            if (owner != null && owner.equals(player.getUUID()) && isSaddled() && !isVehicle()
-                    && !player.isShiftKeyDown() && !isFood(stack)) {
-                if (!level().isClientSide) {
-                    setSitting(false);
-                    player.startRiding(this);
-                }
-                return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
-            }
-            if (owner == null && isFood(stack)) {
-                if (!level().isClientSide) {
-                    Taming.Rule rule = Taming.of(species().id());
-                    if (rule.sneak() && !player.isShiftKeyDown()) {
-                        player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                                "Too shy! Crouch while feeding"), true);
-                        return net.minecraft.world.InteractionResult.SUCCESS;
-                    }
-                    usePlayerItem(player, hand, stack);
-                    boolean tamed = random.nextInt(rule.chance()) == 0;
-                    if (tamed) {
-                        owner = player.getUUID();
-                        level().broadcastEntityEvent(this, (byte) 18); // hearts
-                    }
-                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            tamed ? "Tamed!" : "Not tamed yet, keep feeding"), true);
-                }
-                return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
-            }
-            if (!level().isClientSide && hand == net.minecraft.world.InteractionHand.MAIN_HAND
-                    && player.getUUID().equals(owner) && !stack.is(Items.SADDLE) && !isFood(stack) && !isVehicle()) {
-                stay = !stay;
-                setSitting(stay);
-                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                        stay ? "Staying here" : "Following you"), true);
-                return net.minecraft.world.InteractionResult.SUCCESS;
-            }
         }
         return super.mobInteract(player, hand);
     }
@@ -396,6 +384,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
         tag.putBoolean("Stay", stay);
         tag.putBoolean("Sitting", isSitting());
         tag.putBoolean("Saddled", isSaddled());
+        tag.putInt("ArmorTier", armorTier());
     }
 
     @Override
@@ -405,6 +394,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
         stay = tag.getBoolean("Stay");
         setSitting(tag.getBoolean("Sitting"));
         setSaddled(tag.getBoolean("Saddled"));
+        setArmorTier(tag.getInt("ArmorTier"));
     }
 
     private static final class BabyCarryAndFollowGoal extends Goal {

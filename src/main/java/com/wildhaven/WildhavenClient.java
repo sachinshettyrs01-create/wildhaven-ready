@@ -381,6 +381,12 @@ public class WildhavenClient {
                 box(r, "tail", -1, -1, 0, 2, 2, 8, 0, 23, 12);
             }
         }
+        PartDefinition armor = r.addOrReplaceChild("beast_armor",
+                CubeListBuilder.create().texOffs(88, 0)
+                        .addBox(-4.5F, -1.2F, -5.5F, 9, 2.2F, 11)
+                        .texOffs(88, 14).addBox(-5.3F, -0.5F, -4.5F, 1, 5, 9)
+                        .addBox(4.3F, -0.5F, -4.5F, 1, 5, 9),
+                PartPose.offset(0, 9.5F, 0));
         addSpeciesDetails(r, species);
         if (species.rideable()) addSaddle(r);
         return LayerDefinition.create(mesh, 128, 128);
@@ -552,6 +558,8 @@ public class WildhavenClient {
             boolean highDetail = WildhavenPerformance.isHighDetailRange(a);
             ModelPart saddle = safeChild(root, "saddle");
             if (saddle != null) saddle.visible = a.isSaddled();
+            ModelPart armor = safeChild(root, "beast_armor");
+            if (armor != null) armor.visible = a.armorTier() > 0;
             float sitTarget = a.isSitting() ? 1 : 0;
             float movementTarget = a.isSitting() ? 0 : Mth.clamp(amount, 0, 1);
             float flightTarget = a.species().shape().equals("bird") && !a.onGround() ? 1 : 0;
@@ -626,7 +634,9 @@ public class WildhavenClient {
             }
             if (a.isBaby()) {
                 for (String hidden : new String[] {"mane", "mane_chest", "tuskl", "tuskr",
-                        "antlerl", "antlerr", "hornl", "hornr", "nosehorn"}) {
+                        "antlerl", "antlerr", "hornl", "hornr", "nosehorn", "front_horn",
+                        "front_horn_tip", "second_horn", "tusk_base_-1", "tusk_base_1",
+                        "tusk_tip_-1", "tusk_tip_1", "palmate_antler_-1", "palmate_antler_1"}) {
                     ModelPart part = safeChild(root, hidden);
                     if (part != null) part.visible = false;
                 }
@@ -634,7 +644,10 @@ public class WildhavenClient {
                 if (babyHead != null) {
                     for (String hidden : new String[] {"mane", "mane_layer_0", "mane_layer_1",
                             "mane_layer_2", "tuskl", "tuskr", "antlerl", "antlerr",
-                            "hornl", "hornr", "nosehorn"}) {
+                            "hornl", "hornr", "nosehorn", "front_horn", "front_horn_tip",
+                            "second_horn", "tusk_base_-1", "tusk_base_1", "tusk_tip_-1",
+                            "tusk_tip_1", "palmate_antler_-1", "palmate_antler_1",
+                            "curved_horn_base_-1", "curved_horn_base_1"}) {
                         ModelPart part = safeChild(babyHead, hidden);
                         if (part != null) part.visible = false;
                     }
