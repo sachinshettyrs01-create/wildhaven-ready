@@ -12,34 +12,24 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.block.TurtleEggBlock;
 
 public class WildhavenEggBlock extends TurtleEggBlock {
-    public static final IntegerProperty CRACK = IntegerProperty.create("hatch", 0, 2);
-
     public WildhavenEggBlock(BlockBehaviour.Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(CRACK, 0));
-    }
-
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder);
-        builder.add(CRACK);
+        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HATCH, 0));
     }
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!level.isRaining() && random.nextInt(20) != 0) return;
-        int crack = state.getValue(CRACK);
+        int crack = state.getValue(BlockStateProperties.HATCH);
         if (crack < 2) {
-            level.setBlock(pos, state.setValue(CRACK, crack + 1), 2);
+            level.setBlock(pos, state.setValue(BlockStateProperties.HATCH, crack + 1), 2);
         } else {
             List<Species> eggSpecies = Species.ALL.stream()
                     .filter(species -> species.shape().equals("bird")
@@ -65,7 +55,7 @@ public class WildhavenEggBlock extends TurtleEggBlock {
                                                Player player, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         if (!held.isEmpty() && level instanceof ServerLevel) {
-            level.setBlock(pos, state.setValue(CRACK, 0), 2);
+            level.setBlock(pos, state.setValue(BlockStateProperties.HATCH, 0), 2);
             if (!player.getAbilities().instabuild) held.shrink(1);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
