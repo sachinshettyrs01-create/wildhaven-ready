@@ -664,7 +664,11 @@ public class WildhavenClient {
                 }
                 if (tail != null) {
                     if (highDetail) animateTail(tail, 0, age, 0.18F);
-                    else setRotation(tail, 0.18F, 0, 0);
+                    else {
+                        tail.xRot = 0.18F;
+                        tail.yRot = 0;
+                        tail.zRot = 0;
+                    }
                 }
                 ModelPart neck = safeChild(root, "neck_lower");
                 if (neck != null) {
@@ -704,7 +708,11 @@ public class WildhavenClient {
                 animateWing("right", -flap, 1);
                 if (tail != null) {
                     if (highDetail) animateTail(tail, 0, age, 0.15F);
-                    else setRotation(tail, 0.15F, 0, 0);
+                    else {
+                        tail.xRot = 0.15F;
+                        tail.yRot = 0;
+                        tail.zRot = 0;
+                    }
                 }
             } else if (shape.equals("fish")) {
                 if (torso != null) torso.xRot = 0.08F * sitBlend;
@@ -739,7 +747,9 @@ public class WildhavenClient {
                         animateTail(tail, 0, age, 0.12F);
                         animateTailWave(tail, 0, age);
                     } else {
-                        setRotation(tail, 0.12F, 0, 0);
+                        tail.xRot = 0.12F;
+                        tail.yRot = 0;
+                        tail.zRot = 0;
                     }
                 }
             } else if (shape.equals("snake")) {
