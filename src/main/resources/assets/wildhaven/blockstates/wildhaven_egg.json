@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "hatch=0,eggs=1": {
+      "model": "minecraft:block/turtle_egg"
+    },
+    "hatch=0,eggs=2": {
+      "model": "minecraft:block/turtle_egg"
+    },
+    "hatch=0,eggs=3": {
+      "model": "minecraft:block/turtle_egg"
+    },
+    "hatch=0,eggs=4": {
+      "model": "minecraft:block/turtle_egg"
+    },
+    "hatch=1,eggs=1": {
+      "model": "minecraft:block/turtle_egg_slightly_cracked"
+    },
+    "hatch=1,eggs=2": {
+      "model": "minecraft:block/turtle_egg_slightly_cracked"
+    },
+    "hatch=1,eggs=3": {
+      "model": "minecraft:block/turtle_egg_slightly_cracked"
+    },
+    "hatch=1,eggs=4": {
+      "model": "minecraft:block/turtle_egg_slightly_cracked"
+    },
+    "hatch=2,eggs=1": {
+      "model": "minecraft:block/turtle_egg_very_cracked"
+    },
+    "hatch=2,eggs=2": {
+      "model": "minecraft:block/turtle_egg_very_cracked"
+    },
+    "hatch=2,eggs=3": {
+      "model": "minecraft:block/turtle_egg_very_cracked"
+    },
+    "hatch=2,eggs=4": {
+      "model": "minecraft:block/turtle_egg_very_cracked"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package com.wildhaven;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -27,14 +28,24 @@ public class Wildhaven {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
+    private static DeferredHolder<Item, Item> simpleItem(String id) {
+        return ITEMS.register(id, () -> new Item(new Item.Properties()));
+    }
+
     static final DeferredHolder<Item, Item> FIELD_GUIDE = ITEMS.register("field_guide",
             () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> WILDLIFE_FIELD_GUIDE = ITEMS.register("wildlife_field_guide",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
-    public static final DeferredHolder<Item, Item> ANIMAL_WHISTLE = ITEMS.register("animal_whistle",
-            () -> new Item(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<Item, Item> VETERINARY_SALVE = ITEMS.register("veterinary_salve",
-            () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final DeferredHolder<Item, Item> ANIMAL_WHISTLE = simpleItem("animal_whistle");
+    public static final DeferredHolder<Item, Item> VETERINARY_SALVE = simpleItem("veterinary_salve");
+    public static final DeferredHolder<Item, Item> CAPTURE_NET = simpleItem("capture_net");
+    public static final DeferredHolder<Item, Item> WILDLIFE_BINOCULARS = simpleItem("wildlife_binoculars");
+    public static final DeferredHolder<Item, Item> LOVE_FEED = simpleItem("love_feed");
+    public static final DeferredHolder<Item, Item> WAR_ARMOUR = simpleItem("war_armour");
+    public static final DeferredHolder<Item, Item> LEATHER_BEAST_ARMOR = simpleItem("leather_beast_armor");
+    public static final DeferredHolder<Item, Item> IRON_BEAST_ARMOR = simpleItem("iron_beast_armor");
+    public static final DeferredHolder<Item, Item> GOLD_BEAST_ARMOR = simpleItem("gold_beast_armor");
+    public static final DeferredHolder<Item, Item> DIAMOND_BEAST_ARMOR = simpleItem("diamond_beast_armor");
     static final Map<Species, DeferredHolder<EntityType<?>, EntityType<WildAnimal>>> ANIMALS = new LinkedHashMap<>();
     static final DeferredHolder<Block, WildhavenEggBlock> WILDHAVEN_EGG =
             BLOCKS.register("wildhaven_egg", () -> new WildhavenEggBlock(
@@ -44,6 +55,11 @@ public class Wildhaven {
                     new Item.Properties()));
 
     static {
+        for (String id : List.of("banana", "banana_bunch", "eucalyptus_leaf", "acacia_pod", "marula_fruit",
+                "termite_chunk", "fresh_krill", "raw_bushmeat", "cooked_bushmeat", "nectar_vial",
+                "shed_antler", "shark_tooth", "crocodile_scute", "peacock_feather", "eagle_plume")) {
+            ITEMS.register(id, () -> new Item(new Item.Properties()));
+        }
         for (Species s : Species.ALL) {
             var type = ENTITIES.register(s.id(), () -> EntityType.Builder
                     .<WildAnimal>of(WildAnimal::new, s.aquatic() ? MobCategory.WATER_CREATURE : MobCategory.CREATURE)
@@ -61,6 +77,22 @@ public class Wildhaven {
                     out.accept(WILDLIFE_FIELD_GUIDE.get());
                     out.accept(ANIMAL_WHISTLE.get());
                     out.accept(VETERINARY_SALVE.get());
+                    out.accept(CAPTURE_NET.get());
+                    out.accept(WILDLIFE_BINOCULARS.get());
+                    out.accept(LOVE_FEED.get());
+                    out.accept(WAR_ARMOUR.get());
+                    out.accept(LEATHER_BEAST_ARMOR.get());
+                    out.accept(IRON_BEAST_ARMOR.get());
+                    out.accept(GOLD_BEAST_ARMOR.get());
+                    out.accept(DIAMOND_BEAST_ARMOR.get());
+                    for (String id : List.of("banana", "banana_bunch", "eucalyptus_leaf", "acacia_pod",
+                            "marula_fruit", "termite_chunk", "fresh_krill", "raw_bushmeat", "cooked_bushmeat",
+                            "nectar_vial", "shed_antler", "shark_tooth", "crocodile_scute", "peacock_feather",
+                            "eagle_plume")) {
+                        out.accept(ITEMS.getEntries().stream()
+                                .filter(item -> item.getId().getPath().equals(id))
+                                .findFirst().orElseThrow().get());
+                    }
                     out.accept(Items.SADDLE);
                     out.accept(WILDHAVEN_EGG_ITEM.get());
                 })

@@ -148,6 +148,21 @@ public class WildhavenClient {
                     }
                     box(r, "sloped_crown", -4, -7, -5, 8, 3, 7, 0, 10, -5);
                 }
+                if (species.id().equals("white_rhino")) {
+                    h.addOrReplaceChild("rhino_brow",
+                            CubeListBuilder.create().texOffs(0, 0).addBox(-3.8F, -3.2F, -5.2F, 7.6F, 4.2F, 4.4F),
+                            PartPose.offset(0, 0, -1.5F));
+                    h.addOrReplaceChild("rhino_muzzle",
+                            CubeListBuilder.create().texOffs(0, 0).addBox(-3.6F, -0.6F, -6.5F, 7.2F, 3.2F, 5.5F),
+                            PartPose.offset(0, 1, -3));
+                    for (int side : new int[] {-1, 1}) {
+                        h.addOrReplaceChild("rhino_ear_" + side,
+                                CubeListBuilder.create().texOffs(0, 0)
+                                        .addBox(-1.1F, -3.6F, -0.6F, 2.2F, 3.8F, 1.2F),
+                                PartPose.offsetAndRotation(side * 3.3F, -4.5F, -1, 0, 0, side * 0.18F));
+                    }
+                    box(r, "rhino_shoulders", -5.4F, -7.5F, -5.5F, 10.8F, 8.5F, 8, 0, 13, -4);
+                }
                 if (family == SpeciesGeometryProfiles.Family.HORNED && look.contains("horns")) {
                     for (int side : new int[] {-1, 1}) {
                         PartDefinition horn = h.addOrReplaceChild("horn_base_" + side,
@@ -679,18 +694,18 @@ public class WildhavenClient {
                 ModelPart trunk1 = safeChild(head, "trunk_1");
                 if (trunk1 != null && highDetail) {
                     trunk1.xRot = Mth.lerp(0.55F, trunk1.xRot,
-                            -0.48F + Mth.sin(age * anatomy.tailSpeed()) * 0.045F);
+                            0.35F + Mth.sin(age * anatomy.tailSpeed()) * 0.045F);
                     ModelPart trunk2 = safeChild(trunk1, "trunk_2");
                     if (trunk2 != null) {
                         trunk2.xRot = Mth.lerp(0.55F, trunk2.xRot,
-                                -0.52F + Mth.sin(age * anatomy.tailSpeed() - 0.65F) * 0.04F);
+                                0.25F + Mth.sin(age * anatomy.tailSpeed() - 0.65F) * 0.04F);
                         ModelPart trunk3 = safeChild(trunk2, "trunk_3");
                         if (trunk3 != null) {
                             trunk3.xRot = Mth.lerp(0.55F, trunk3.xRot,
-                                    -0.18F + Mth.sin(age * anatomy.tailSpeed() - 1.3F) * 0.035F);
+                                    -0.20F + Mth.sin(age * anatomy.tailSpeed() - 1.3F) * 0.035F);
                             ModelPart trunk4 = safeChild(trunk3, "trunk_4");
                             if (trunk4 != null) trunk4.xRot = Mth.lerp(0.55F, trunk4.xRot,
-                                    0.24F + Mth.sin(age * anatomy.tailSpeed() - 1.95F) * 0.03F);
+                                    -0.35F + Mth.sin(age * anatomy.tailSpeed() - 1.95F) * 0.03F);
                         }
                     }
                 }

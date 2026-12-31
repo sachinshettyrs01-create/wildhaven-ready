@@ -37,8 +37,14 @@ def main() -> int:
         size = png_size(path)
         if size is None:
             errors.append(f"{path.relative_to(ROOT)}: invalid PNG")
-        elif size != (128, 128):
-            errors.append(f"{path.relative_to(ROOT)}: expected 128x128, found {size[0]}x{size[1]}")
+        else:
+            relative = path.relative_to(ASSETS)
+            expected_size = (32, 32) if relative.parts[0] == "textures" and relative.parts[1] == "item" else (128, 128)
+            if size != expected_size:
+                errors.append(
+                    f"{path.relative_to(ROOT)}: expected {expected_size[0]}x{expected_size[1]}, "
+                    f"found {size[0]}x{size[1]}"
+                )
 
     if (ASSETS / "sounds.json").is_file():
         sounds = json.loads((ASSETS / "sounds.json").read_text(encoding="utf-8"))
