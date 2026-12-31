@@ -29,11 +29,11 @@ public class Wildhaven {
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     static final DeferredHolder<Item, Item> FIELD_GUIDE = ITEMS.register("field_guide",
             () -> new Item(new Item.Properties().stacksTo(1)));
-    static final DeferredHolder<Item, Item> WILDLIFE_FIELD_GUIDE = ITEMS.register("wildlife_field_guide",
+    public static final DeferredHolder<Item, Item> WILDLIFE_FIELD_GUIDE = ITEMS.register("wildlife_field_guide",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
-    static final DeferredHolder<Item, Item> ANIMAL_WHISTLE = ITEMS.register("animal_whistle",
+    public static final DeferredHolder<Item, Item> ANIMAL_WHISTLE = ITEMS.register("animal_whistle",
             () -> new Item(new Item.Properties().stacksTo(1)));
-    static final DeferredHolder<Item, Item> VETERINARY_SALVE = ITEMS.register("veterinary_salve",
+    public static final DeferredHolder<Item, Item> VETERINARY_SALVE = ITEMS.register("veterinary_salve",
             () -> new Item(new Item.Properties().stacksTo(16)));
     static final Map<Species, DeferredHolder<EntityType<?>, EntityType<WildAnimal>>> ANIMALS = new LinkedHashMap<>();
     static final DeferredHolder<Block, WildhavenEggBlock> WILDHAVEN_EGG =
