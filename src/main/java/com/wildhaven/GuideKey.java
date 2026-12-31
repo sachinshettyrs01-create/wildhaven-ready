@@ -29,7 +29,7 @@ public class GuideKey {
     public static class Use {
         @SubscribeEvent
         static void tick(ClientTickEvent.Post event) {
-            while (OPEN.consumeClick()) Minecraft.getInstance().setScreen(new GuideScreen());
+            while (OPEN.consumeClick()) Minecraft.getInstance().setScreen(new AnimalBook());
         }
 
         @SubscribeEvent
@@ -40,8 +40,9 @@ public class GuideKey {
 
         @SubscribeEvent
         static void openBook(PlayerInteractEvent.RightClickItem event) {
-            if (event.getLevel().isClientSide && event.getItemStack().is(Wildhaven.FIELD_GUIDE.get())) {
-                Minecraft.getInstance().setScreen(new GuideScreen());
+            if (event.getLevel().isClientSide && (event.getItemStack().is(Wildhaven.FIELD_GUIDE.get())
+                    || event.getItemStack().is(Wildhaven.WILDLIFE_FIELD_GUIDE.get()))) {
+                Minecraft.getInstance().setScreen(new AnimalBook());
                 event.setCanceled(true);
             }
         }
