@@ -258,8 +258,10 @@ public class WildhavenClient {
             case "bird" -> {
                 box(r, "body", -3.4F, -4.2F, -4.5F, 6.8F, 7.4F, 10, 0, 16, 0);
                 PartDefinition h = head(r, 4, 4, 4, neck ? 3 : 10, -2);
-                part(h, "beak", 48, -1.2F, -1.1F, -7, 2.4F, 2.2F,
-                        species.id().equals("toucan") || species.id().equals("hornbill") ? 4 : 2);
+                h.addOrReplaceChild("beak",
+                        CubeListBuilder.create().texOffs(48, 112).addBox(-1.2F, -1.1F, -7, 2.4F, 2.2F,
+                                species.id().equals("toucan") || species.id().equals("hornbill") ? 4 : 2),
+                        PartPose.ZERO);
                 if (neck) {
                     PartDefinition n = r.addOrReplaceChild("neck",
                             CubeListBuilder.create().texOffs(0, 0).addBox(-1, -7, -1, 2, 7, 2),
