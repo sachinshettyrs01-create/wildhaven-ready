@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": { "id": "wildhaven:field_guide" },
+    "title": { "text": "Wildhaven Explorer" },
+    "description": { "text": "Open the Wildhaven Animal Book" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "opened_book": { "trigger": "minecraft:tick" }
+  },
+  "requirements": [["opened_book"]],
+  "sends_telemetry_event": false
+}

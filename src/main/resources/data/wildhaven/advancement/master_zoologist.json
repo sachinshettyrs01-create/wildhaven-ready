@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": { "id": "wildhaven:wildlife_field_guide" },
+    "title": { "text": "Master Zoologist" },
+    "description": { "text": "Complete the Wildhaven animal guide" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "master_zoologist": { "trigger": "minecraft:tick" }
+  },
+  "requirements": [["master_zoologist"]],
+  "sends_telemetry_event": false
+}

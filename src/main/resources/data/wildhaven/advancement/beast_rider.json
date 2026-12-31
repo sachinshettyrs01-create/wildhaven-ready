@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:saddle" },
+    "title": { "text": "Beast Rider" },
+    "description": { "text": "Saddle and ride a large Wildhaven animal" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "ride_animal": { "trigger": "minecraft:started_riding" }
+  },
+  "requirements": [["ride_animal"]],
+  "sends_telemetry_event": false
+}

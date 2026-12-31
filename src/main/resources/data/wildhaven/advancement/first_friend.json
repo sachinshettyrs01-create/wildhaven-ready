@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:sweet_berries" },
+    "title": { "text": "First Friend" },
+    "description": { "text": "Tame any Wildhaven animal" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "tame_animal": { "trigger": "minecraft:tame_animal" }
+  },
+  "requirements": [["tame_animal"]],
+  "sends_telemetry_event": false
+}
