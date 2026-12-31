@@ -114,7 +114,7 @@ public class WildAnimal extends Animal implements PlayerRideableJumping {
     }
 
     public boolean isRideable() {
-        return species().rideable();
+        return SpeciesStats.of(species().id(), species()).rideable();
     }
 
     public Species species() {

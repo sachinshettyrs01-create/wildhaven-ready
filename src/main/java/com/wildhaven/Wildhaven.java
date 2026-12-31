@@ -65,21 +65,12 @@ public class Wildhaven {
 
     private void attributes(EntityAttributeCreationEvent event) {
         ANIMALS.forEach((s, type) -> {
-            float health = Math.round(s.size() < 0.35F ? 4
-                    : s.size() < 0.7F ? 8
-                    : s.size() < 1.2F ? 20
-                    : s.size() < 1.8F ? 45
-                    : s.size() < 2.2F ? 90
-                    : 160);
-            double attack = s.size() < 0.35F ? 1.0
-                    : s.size() < 0.7F ? 2.0
-                    : s.size() < 1.2F ? 4.0
-                    : s.size() < 1.8F ? 7.0
-                    : s.size() < 2.2F ? 12.0
-                    : 20.0;
+            SpeciesStats.Stats stats = SpeciesStats.of(s.id(), s);
+            float health = stats.hearts() * 2.0F;
             event.put(type.get(), Mob.createMobAttributes()
                     .add(Attributes.MAX_HEALTH, health)
-                    .add(Attributes.ATTACK_DAMAGE, attack)
+                    .add(Attributes.ATTACK_DAMAGE, stats.attackDamage())
+                    .add(Attributes.ARMOR, stats.armor())
                     .add(Attributes.MOVEMENT_SPEED, s.aquatic() ? 0.9 : 0.25)
                     .build());
         });
