@@ -29,6 +29,12 @@ public class Wildhaven {
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     static final DeferredHolder<Item, Item> FIELD_GUIDE = ITEMS.register("field_guide",
             () -> new Item(new Item.Properties().stacksTo(1)));
+    static final DeferredHolder<Item, Item> WILDLIFE_FIELD_GUIDE = ITEMS.register("wildlife_field_guide",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    static final DeferredHolder<Item, Item> ANIMAL_WHISTLE = ITEMS.register("animal_whistle",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    static final DeferredHolder<Item, Item> VETERINARY_SALVE = ITEMS.register("veterinary_salve",
+            () -> new Item(new Item.Properties().stacksTo(16)));
     static final Map<Species, DeferredHolder<EntityType<?>, EntityType<WildAnimal>>> ANIMALS = new LinkedHashMap<>();
     static final DeferredHolder<Block, WildhavenEggBlock> WILDHAVEN_EGG =
             BLOCKS.register("wildhaven_egg", () -> new WildhavenEggBlock(
@@ -47,10 +53,24 @@ public class Wildhaven {
             ITEMS.register(s.id() + "_spawn_egg",
                     () -> new DeferredSpawnEggItem(type, s.color(), 0x222222, new Item.Properties()));
         }
+        TABS.register("gear", () -> CreativeModeTab.builder()
+                .title(Component.literal("Wildhaven Gear & Foods"))
+                .icon(() -> new ItemStack(WILDLIFE_FIELD_GUIDE.get()))
+                .displayItems((params, out) -> {
+                    out.accept(FIELD_GUIDE.get());
+                    out.accept(WILDLIFE_FIELD_GUIDE.get());
+                    out.accept(ANIMAL_WHISTLE.get());
+                    out.accept(VETERINARY_SALVE.get());
+                    out.accept(Items.SADDLE);
+                    out.accept(WILDHAVEN_EGG_ITEM.get());
+                })
+                .build());
         TABS.register("animals", () -> CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.wildhaven"))
+                .title(Component.literal("Wildhaven Animals"))
                 .icon(() -> new ItemStack(Items.EGG))
-                .displayItems((params, out) -> ITEMS.getEntries().forEach(i -> out.accept(i.get())))
+                .displayItems((params, out) -> ITEMS.getEntries().forEach(i -> {
+                    if (i.getId().getPath().endsWith("_spawn_egg")) out.accept(i.get());
+                }))
                 .build());
     }
 
